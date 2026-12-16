@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt UGC Ads"
+  short_description: "Creator-style product recommendation ads"
+  default_prompt: "Use $ugc to develop an enthusiastic, relatable product recommendation ad with specific everyday reasons, meaningful demonstration and naturally integrated offers, and show me the script and generation plan first."
+policy:
+  allow_implicit_invocation: true

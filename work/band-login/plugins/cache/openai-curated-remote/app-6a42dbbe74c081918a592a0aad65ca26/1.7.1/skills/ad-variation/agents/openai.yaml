@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Ad Variation"
+  short_description: "Remake and revise presenter-led ads"
+  default_prompt: "Use $ad-variation to remake or revise a presenter-led ad from my reference and product, with a new script, opening or supporting shots, and show me the Script Plan before generating."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Hook Variants"
+  short_description: "Ad versions with different opening hooks"
+  default_prompt: "Use $hook-variants to make one complete ad from my product brief and references, then versions with different opening hooks and the same body. Show the full script and every hook before generating."
+policy:
+  allow_implicit_invocation: true

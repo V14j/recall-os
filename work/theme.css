@@ -1,0 +1,55 @@
+@font-face{font-family:Orbit;src:url(data:font/ttf;base64,FONTDATA)}
+body{background:#07090c;color:#f6f8fb}header{background:#080c12}strong,.orbit{font-family:Orbit,Arial,sans-serif;letter-spacing:0;font-weight:400}
+body:is(.p0,.p2) header,body:is(.p0,.p2) #tabs{display:none}
+body:is(.p0,.p2) main{max-width:none;padding:0}
+body:is(.p0,.p2) #note:not(:empty){position:absolute;z-index:4;top:12%;left:5%;background:#000b;padding:6px 12px;border-radius:8px}
+#hero,.cosmos{padding:0;position:relative;min-height:100svh;text-shadow:none;isolation:isolate}
+#hero:before,.cosmos:before{content:"";position:absolute;inset:0;background:center center/cover no-repeat;z-index:-2}
+#hero:before{background-image:url(data:image/webp;base64,HERODATA)}
+.cosmos:before{background-image:url(data:image/webp;base64,SPACEDATA)}
+.bar,.foot{position:absolute;left:5.25%;right:5.25%;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.bar{top:4%}.foot{bottom:4%}
+.bar button,.foot button,.orbitLink,.arrow{font:inherit;border:none;background:transparent;color:white;padding:0 6px;cursor:pointer}
+.bar,.foot{font:clamp(10px,1.02vw,16px) Orbit,sans-serif;color:white}
+.bar .links{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:1.6vw;white-space:nowrap}
+.bar button:hover,.foot button:hover,.arrow:hover{opacity:.75}
+.bar .menu{font:24px Arial;min-width:44px;text-align:right}
+#hero h1{position:absolute;inset:46% 5.2% auto;transform:translateY(-50%);display:flex;justify-content:space-between;align-items:center;font:400 4.04vw/1.16 Orbit,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.045em;margin:0;color:#fff;text-shadow:0 1px 13px #23384b60}
+#hero h1 span{width:32%;display:flex;flex-direction:column;align-items:flex-start}
+#hero h1 span+span{align-items:flex-end}
+#hero h1 i{font:inherit;font-size:.66em;letter-spacing:-.025em}
+.foot .cta,.bar .outline{font:inherit;font-size:.88em;border-radius:60px;min-height:34px;padding:8px 20px;text-transform:uppercase;margin:0}
+.foot .cta{background:#bdcbd3;color:#071118}.bar .outline{border:1px solid #ddd}
+.foot .cta:hover{background:white;color:#080a10}
+.cosmos .bar,.cosmos .foot{font:12px Arial;left:3%;right:3%;text-transform:uppercase}
+.cosmos .bar{top:2%}.cosmos .bar button{text-transform:uppercase}
+.cosmos .foot{align-items:end;bottom:4%}
+.cosmos h2{font:400 clamp(24px,3vw,62px)/1 Arial;letter-spacing:-.05em;margin:12px 0 0}
+.arrow{position:absolute;left:50%;transform:translateX(-50%);bottom:0;text-transform:uppercase}
+.arrow:before{display:block;content:'';width:18px;height:18px;transform:rotate(45deg);border:solid white;border-width:0 1px 1px;margin:0 auto 16px}
+#archive{margin:auto;max-width:880px;padding:60px 5%;min-height:85vh}
+.p2 #sky,.p0 #sky{z-index:1;pointer-events:none;opacity:1}
+.p2 #archive{position:relative;z-index:2;background:#07090c}
+#hero .foot .cta{margin:0}
+#drawer button{display:block;width:100%;margin:8px auto}
+#drawer{min-width:min(360px,90vw)}
+@media(max-aspect-ratio: 3/2){
+#hero h1{font-size:3.7vw;inset-inline:4%}
+}
+@media(max-aspect-ratio: 6/5),(max-width:700px) and (orientation:portrait){
+#hero h1{inset:15% 0 15%;transform:none;flex-direction:column;font-size:min(8vw,6svh)}
+#hero h1 span,#hero h1 span+span{align-items:center;width:auto}
+.bar .links{display:none}
+.cosmos .foot{flex-direction:column;align-items:start;gap:20px}
+.arrow{position:static;transform:none;align-self:center}
+.foot .cta{padding:10px 14px;min-height:44px}
+.bar,.foot{font-size:10px}
+#hero:before{background-image:linear-gradient(#0005,transparent 36%,transparent 58%,#000b),url(data:image/webp;base64,HERODATA)}
+.cosmos:before{background-size:auto 82%;background-position:center 33%;mask-image:linear-gradient(transparent,black 20%,black 70%,transparent)}
+}
+@media(max-width:600px){.bar .links{display:none}.cosmos .bar .row button:first-child{display:none}.cosmos .bar{font-size:10px}.cosmos .bar .row{gap:2px}}
+@media(max-height:480px){.bar{top:1%}.foot{bottom:2%}.cosmos h2{font-size:18px}.cosmos .foot{font-size:10px}}
+.cosmos .bar .row{flex-wrap:nowrap}
+@media(max-width:470px){#hero .foot{flex-direction:column-reverse;gap:0;bottom:1.5%}#hero .foot #state{font:10px Arial;min-height:30px}#hero h1{bottom:18%}.cosmos .bar .row{display:flex;gap:4px}.cosmos .bar .outline{padding:6px 11px}.cosmos .bar .orbit{font-size:10px}}
+@media(min-width:701px) and (min-aspect-ratio:3/2){#hero h1{font-size:4.22vw}#hero h1 i{font-size:.69em}}
+#hero h1 span{white-space:nowrap} @media(min-aspect-ratio: 6/5){#hero h1 span{width:34%}}

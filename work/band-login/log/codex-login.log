@@ -1,0 +1,4 @@
+2026-12-16T14:45:12.208763Z  INFO codex_cli::login: starting device code login flow
+2026-12-16T16:02:29.361008Z  INFO codex_cli::login: starting device code login flow
+2026-12-16T16:04:33.184644Z  INFO codex_login::server: starting oauth token exchange issuer=https://auth.openai.com/ token_endpoint=https://auth.openai.com/oauth/token redirect_uri=https://auth.openai.com/deviceauth/callback
+2026-12-16T16:04:33.617032Z  INFO codex_login::server: oauth token exchange succeeded

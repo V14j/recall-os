@@ -1,0 +1,16 @@
+<dialog id="connect" aria-labelledby="connectTitle">
+<div class=row style="justify-content:space-between"><small>Memory source</small><button onclick="connect.close()">Close ×</button></div>
+<h3 id=connectTitle>Connect Hindsight</h3>
+<p id=connectionInfo></p>
+<form id=bankForm autocomplete=off>
+<label>Bank ID<input id=bankId required maxlength=128 placeholder="Your existing bank ID"></label>
+<label>Hindsight Cloud API key<input id=cloudKey type=password required autocomplete=new-password placeholder="Paste key here"></label>
+<p>Use a dedicated test bank from <a href="https://ui.hindsight.ai" target="_blank" rel="noopener noreferrer">Hindsight Cloud ↗</a>. The local server checks bank statistics at api.hindsight.ai. Your key stays in server memory for up to one hour.</p>
+<button class=cta>Test & connect</button>
+</form>
+<p id=feedback role=alert></p>
+<details id=advanced><summary>Server setup with optional Supabase</summary>
+<p>Use this only if your server already has the provider credentials configured.</p>
+<input id=token type=password autocomplete=off placeholder="Server demo token"><button onclick="login()">Check server</button></details>
+<button onclick="offline()" id=leave>Use local demo</button>
+</dialog>

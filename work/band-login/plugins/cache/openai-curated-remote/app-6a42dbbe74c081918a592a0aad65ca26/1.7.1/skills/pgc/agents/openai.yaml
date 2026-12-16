@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Professional Presenter"
+  short_description: "Professionally staged presenter videos"
+  default_prompt: "Use $pgc to generate a professionally lit, camera-facing product explanation from my script and references, returning individual takes with native speech."
+policy:
+  allow_implicit_invocation: true

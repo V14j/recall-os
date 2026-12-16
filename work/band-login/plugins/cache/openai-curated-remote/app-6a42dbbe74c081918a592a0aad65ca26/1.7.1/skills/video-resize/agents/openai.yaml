@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Video Resize"
+  short_description: "Resize a video to 9:16, 16:9 or 1:1"
+  default_prompt: "Use $video-resize to give my video the aspect ratios I need, and show me the price for each ratio before running it."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Product Listing Video"
+  short_description: "Product videos for listing galleries"
+  default_prompt: "Use $product-listing-video to create a product-detail gallery video from my item photos and verified facts, checking SKU accuracy and the intended placement."
+policy:
+  allow_implicit_invocation: true

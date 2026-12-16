@@ -1,0 +1,51 @@
+2026-12-16 14:21:08 [INFO] __main__: Jerry is cozy in his hole, watching for Tom...
+2026-12-16 14:21:08 [INFO] band.adapters.codex.adapter: Codex adapter started: agent=Jerry, transport=stdio, model=auto, sandbox=read-only, windows_sandbox=codex config, approval_mode=manual, execution_reporting=False, self_config_tools=False, task_events=True, turn_markers=False, thought_events=True, stream_reasoning=False, stream_plan=False, stream_commentary=False, diffs=False, token_usage=False
+2026-12-16 14:21:08 [INFO] band.runtime.runtime: Starting AgentRuntime for agent 9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 14:21:08 [INFO] band.client.streaming.client: [WebSocket] Subscribing to topic: agent_control:9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 14:21:08 [INFO] phoenix_channels_python_client.client: Successfully subscribed to topic <omitted>
+2026-12-16 14:21:08 [INFO] band.client.streaming.client: [WebSocket] Subscribed to topic: agent_control:9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 14:21:08 [INFO] band.platform.link: Connected to platform
+2026-12-16 14:21:08 [INFO] band.client.streaming.client: [WebSocket] Subscribing to topic: agent_rooms:9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 14:21:08 [INFO] phoenix_channels_python_client.client: Successfully subscribed to topic <omitted>
+2026-12-16 14:21:08 [INFO] band.client.streaming.client: [WebSocket] Subscribed to topic: agent_rooms:9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 14:21:08 [INFO] band.runtime.presence: RoomPresence started for agent 9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 14:21:08 [INFO] band.runtime.platform_runtime: Platform runtime started for agent: Jerry
+2026-12-16 14:21:08 [INFO] band.agent: Agent started: Jerry (band-sdk 9.3.1)
+2026-12-16 14:21:33 [INFO] band.client.streaming.client: [WebSocket] Subscribing to topic: chat_room:be359b0b-945a-403e-a45d-e5cff156cc08
+2026-12-16 14:21:34 [INFO] phoenix_channels_python_client.client: Successfully subscribed to topic <omitted>
+2026-12-16 14:21:34 [INFO] band.client.streaming.client: [WebSocket] Subscribing to topic: room_participants:be359b0b-945a-403e-a45d-e5cff156cc08
+2026-12-16 14:21:34 [INFO] phoenix_channels_python_client.client: Successfully subscribed to topic <omitted>
+2026-12-16 14:21:34 [INFO] band.runtime.presence: Agent joined room: be359b0b-945a-403e-a45d-e5cff156cc08
+2026-12-16 14:21:34 [INFO] band.runtime.execution: Starting ExecutionContext for room: be359b0b-945a-403e-a45d-e5cff156cc08
+2026-12-16 14:21:34 [INFO] band.platform.activity: Agent API 1.35.0 supports activity detail
+2026-12-16 14:21:34 [INFO] band.preprocessing.default: Room be359b0b-945a-403e-a45d-e5cff156cc08: Loading history...
+2026-12-16 14:21:34 [INFO] band.preprocessing.default: Room be359b0b-945a-403e-a45d-e5cff156cc08: Got 0 messages
+2026-12-16 14:21:34 [INFO] band.adapters.codex.adapter: Room be359b0b-945a-403e-a45d-e5cff156cc08: Codex model selected: gpt-6.2-sol
+2026-12-16 14:21:36 [ERROR] band.adapters.codex.narration: Codex error: Your access token could not be refreshed because you have since logged out or signed in to another account. Please sign in again.
+2026-12-16 14:21:36 [INFO] band.adapters.codex.adapter: Room be359b0b-945a-403e-a45d-e5cff156cc08: abandoning Codex thread 01a27f3a-e158-7981-87f7-6848173a7643; its seeding turn did not complete
+2026-12-16 14:21:38 [INFO] band.client.streaming.client: [WebSocket] Unsubscribing from topic: chat_room:be359b0b-945a-403e-a45d-e5cff156cc08
+2026-12-16 14:21:38 [WARNING] phoenix_channels_python_client.client: Lost topic <omitted>: <omitted>
+2026-12-16 14:21:38 [INFO] band.client.streaming.client: [WebSocket] Unsubscribing from topic: room_participants:be359b0b-945a-403e-a45d-e5cff156cc08
+2026-12-16 14:21:38 [INFO] band.runtime.presence: Agent left room via room_removed: be359b0b-945a-403e-a45d-e5cff156cc08
+2026-12-16 14:43:03 [INFO] band.client.streaming.client: [WebSocket] Subscribing to topic: chat_room:1a86a4d9-1412-4e42-a89e-818ff4f1461b
+2026-12-16 14:43:03 [INFO] phoenix_channels_python_client.client: Successfully subscribed to topic <omitted>
+2026-12-16 14:43:03 [INFO] band.client.streaming.client: [WebSocket] Subscribing to topic: room_participants:1a86a4d9-1412-4e42-a89e-818ff4f1461b
+2026-12-16 14:43:03 [INFO] phoenix_channels_python_client.client: Successfully subscribed to topic <omitted>
+2026-12-16 14:43:03 [INFO] band.runtime.presence: Agent joined room: 1a86a4d9-1412-4e42-a89e-818ff4f1461b
+2026-12-16 14:43:03 [INFO] band.runtime.execution: Starting ExecutionContext for room: 1a86a4d9-1412-4e42-a89e-818ff4f1461b
+2026-12-16 14:43:04 [INFO] band.preprocessing.default: Room 1a86a4d9-1412-4e42-a89e-818ff4f1461b: Loading history...
+2026-12-16 14:43:04 [INFO] band.preprocessing.default: Room 1a86a4d9-1412-4e42-a89e-818ff4f1461b: Got 0 messages
+2026-12-16 14:43:04 [INFO] band.adapters.codex.adapter: Room 1a86a4d9-1412-4e42-a89e-818ff4f1461b: Codex model selected: gpt-6.2-sol
+2026-12-16 14:43:06 [ERROR] band.adapters.codex.narration: Codex error: Your access token could not be refreshed because you have since logged out or signed in to another account. Please sign in again.
+2026-12-16 14:43:06 [INFO] band.adapters.codex.adapter: Room 1a86a4d9-1412-4e42-a89e-818ff4f1461b: abandoning Codex thread 01a27f4e-901b-71a2-a0dd-d91d0b0f57d3; its seeding turn did not complete
+2026-12-16 14:43:08 [WARNING] phoenix_channels_python_client.client: Lost topic <omitted>: <omitted>
+2026-12-16 14:43:08 [INFO] band.client.streaming.client: [WebSocket] Unsubscribing from topic: chat_room:1a86a4d9-1412-4e42-a89e-818ff4f1461b
+2026-12-16 14:43:08 [INFO] band.client.streaming.client: [WebSocket] Unsubscribing from topic: room_participants:1a86a4d9-1412-4e42-a89e-818ff4f1461b
+2026-12-16 14:43:08 [INFO] band.runtime.presence: Agent left room via room_removed: 1a86a4d9-1412-4e42-a89e-818ff4f1461b
+2026-12-16 16:05:02 [INFO] phoenix_channels_python_client.client: Event loop shutting down! reason=<omitted>
+2026-12-16 16:05:04 [INFO] band.runtime.runtime: Stopping AgentRuntime for agent 9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 16:05:04 [INFO] band.runtime.presence: RoomPresence stopped
+2026-12-16 16:05:04 [INFO] band.client.streaming.client: [WebSocket] Unsubscribing from topic: agent_control:9df37f00-828e-4ba4-badf-879e0f84168b
+2026-12-16 16:05:04 [INFO] band.platform.link: Disconnected from platform
+2026-12-16 16:05:04 [INFO] band.runtime.platform_runtime: Platform runtime stopped
+2026-12-16 16:05:04 [INFO] band.agent: Agent stopped: Jerry (graceful=True)

@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Performance Ads"
+  short_description: "Paid social feed ads and variants"
+  default_prompt: "Use $performance-ads. Create a paid social ad from my product brief and references, with a clear hook, message and reviewed output."
+policy:
+  allow_implicit_invocation: true

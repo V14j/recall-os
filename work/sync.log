@@ -1,0 +1,32 @@
+Using CPython 3.12.14 interpreter at: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python
+Creating virtual environment at: .venv
+Resolved 26 packages in 52ms
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 25 packages in 518ms
+ + annotated-types==0.8.0
+ + anyio==4.16.0
+ + async-lru==2.5.0
+ + band-client-rest==0.0.57
+ + band-sdk==9.3.1
+ + band-sdk-core==7.0.1
+ + certifi==2026.11.20
+ + cffi==2.1.1
+ + cryptography==51.0.1
+ + filelock==4.6.1
+ + h11==0.16.0
+ + httpcore==1.0.9
+ + httpx==0.29.0
+ + idna==3.22
+ + phoenix-channels-python-client==0.5.3
+ + pycparser==3.12
+ + pydantic==2.14.4
+ + pydantic-core==2.50.5
+ + pydantic-settings==2.16.4
+ + python-dotenv==1.2.4
+ + pyyaml==6.0.5
+ + ruamel-yaml==0.19.1
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.5
+ + websockets==17.4

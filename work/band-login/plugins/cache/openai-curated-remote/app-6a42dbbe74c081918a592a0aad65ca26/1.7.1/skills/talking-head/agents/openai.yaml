@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Talking Head"
+  short_description: "Direct-to-camera talking head videos"
+  default_prompt: "Use $talking-head to build a natural camera-facing video from my brief, prepare its full prompt and readable plan together, and start with a preview unless I request full quality."
+policy:
+  allow_implicit_invocation: true

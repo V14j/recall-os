@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Brand Commercial"
+  short_description: "Brand commercials from product briefs"
+  default_prompt: "Use $tvc. Create a brand commercial from my product brief and references, then review the generated video."
+policy:
+  allow_implicit_invocation: true

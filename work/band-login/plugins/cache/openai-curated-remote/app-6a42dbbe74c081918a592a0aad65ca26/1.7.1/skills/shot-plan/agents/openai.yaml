@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenArt Shot Plan"
+  short_description: "Scripts and shot plans for any video"
+  default_prompt: "Use $shot-plan. Develop my idea into a script and shot plan, show me the plan, then generate a preview."
+policy:
+  allow_implicit_invocation: true
