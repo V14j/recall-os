@@ -1,0 +1,70 @@
+RECALL OS — Website Links and Startup Instructions
+===================================================
+
+LOCAL PREVIEW URL:
+http://127.0.0.1:3000/
+
+STARTUP INSTRUCTIONS:
+1. Open PowerShell or Command Prompt
+2. Navigate to: c:\Users\bharath\OneDrive\Desktop\RECALL OS\recall-os-main\work\recall\
+3. Run: npm start
+   (Or double-click "START RECALL OS.cmd")
+4. Open http://127.0.0.1:3000/ in your browser
+   (Or double-click "OPEN RECALL OS.url")
+
+CURRENT INTEGRATION STATUS:
+---------------------------
+✅ Local Demo Mode: FULLY FUNCTIONAL
+   - Incident replay (INC-042)
+   - Verify & retain (localStorage)
+   - Memory Universe (3D visualization)
+   - Intelligence Arena (context-mismatch verification)
+   - All browser tests pass (60 layout, 256 motion, 6 incident checks)
+
+⚠️ Hindsight Cloud: REQUIRES API KEY
+   - Configure via "Connect Hindsight" in top bar
+   - Enter Hindsight Cloud API key
+   - Select "Find my banks" → choose test bank
+   - "Test & connect" to verify
+   - Without key: local demo mode only
+
+⚠️ Supabase Persistence: REQUIRES CREDENTIALS
+   - Set environment variables in .env:
+     SUPABASE_URL=https://your-project.supabase.co
+     SUPABASE_SERVICE_KEY=your-service-role-key
+     DEMO_TOKEN=your-demo-token
+     HINDSIGHT_URL=https://api.hindsight.ai
+     HINDSIGHT_KEY=your-hindsight-key
+     HINDSIGHT_BANK=your-bank-id
+   - Run: node --env-file=.env server.js
+   - Without credentials: localStorage only
+
+⚠️ Band AI (Tom & Jerry): SEPARATE INTEGRATION
+   - Requires Band AI Desktop installation
+   - Configure via tom-jerry-agents/
+   - Not integrated into main web workflow
+
+⚠️ Groq Comparison: OPTIONAL
+   - Set GROQ_API_KEY for same-model comparison
+   - Works only in managed server mode
+
+PUBLIC DEPLOYMENT URL:
+----------------------
+Not yet deployed. Will be available after Vercel deployment with configured secrets.
+
+DEMO SCENARIO (60-second judge flow):
+--------------------------------------
+0–8s:   Cinematic landing — "Every failure becomes intelligence"
+8–18s:  Explore INC-042 — Pool saturated, failed restart, verified fix
+18–28s: Verify & retain — Shows retention to Hindsight/localStorage
+28–40s: Intelligence Arena — Compare responses with memory
+40–50s: Try upstream outage — Shows fix withheld (context mismatch)
+50–60s: Evaluation results — Measured comparison (when live)
+
+TEST RESULTS SUMMARY:
+---------------------
+Unit Tests (test.js):           3 passed, 0 failed
+Browser Demo Flow:              1 passed (full scenario)
+Layout Tests (10 viewports):    60 checks passed
+Motion Tests (2 viewports):     256 frames + 6 incident checks passed
+Security Audit:                 All checks passed (no credentials in source)

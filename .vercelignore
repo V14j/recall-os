@@ -1,0 +1,8 @@
+.env*
+.git*
+*.md
+*.sql
+*.py
+test.js
+server.js
+check-*.png
