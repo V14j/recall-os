@@ -1,5 +1,4 @@
 {
-  "framework": "none",
   "buildCommand": "echo 'static site'",
   "outputDirectory": ".",
   "functions": {
