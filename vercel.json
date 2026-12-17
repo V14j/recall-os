@@ -1,6 +1,7 @@
 {
   "buildCommand": "echo 'static site'",
   "outputDirectory": ".",
+  "framework": "none",
   "functions": {
     "api/memory.js": {
       "maxDuration": 100
