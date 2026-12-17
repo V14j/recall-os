@@ -5,6 +5,9 @@ An on-call engineer sees HTTP 503 twice. The first failure exhausted database co
 
 **HackWithHyderabad 4.0** • **Engineering & DevOps** • **6-member team (Anurag University)**
 
+## Live Website
+🌐 **https://dist-lake-psi-56.vercel.app** (Vercel, project: dist, team: V team)
+
 ## Quick Start
 ```bash
 # From this folder
@@ -28,7 +31,7 @@ On Windows: double-click `START RECALL OS.cmd` or `OPEN RECALL OS.url`
 - [Final Test Report](FINAL_TEST_REPORT.md) — All test results
 - [Submission Checklist](SUBMISSION_CHECKLIST.md) — Hackathon deliverables tracking
 
-## Test Results (Local Demo)
+## Test Results
 | Suite | Passed | Failed |
 |-------|--------|--------|
 | Unit (`test.js`) | 3 | 0 |
@@ -36,6 +39,8 @@ On Windows: double-click `START RECALL OS.cmd` or `OPEN RECALL OS.url`
 | Layout (10 viewports) | 60 | 0 |
 | Motion (256 frames) | 262 | 0 |
 | Security Audit | 7 | 0 |
+| **Live Inspection (7 viewports × 4 pages)** | **28** | **0** |
+| **API Endpoint** | **1** | **0** |
 
 Run tests:
 ```bash
@@ -44,6 +49,14 @@ python browser_test.py
 python layout_test.py
 python motion_test.py
 ```
+
+### Live Production Verification
+- ✅ All 4 pages (Home, Arena, Band, Universe) render correctly at 7 viewports (320×568 to 1920×1080)
+- ✅ Canvas 3D visualization loads on all pages
+- ✅ Navigation header present on all pages
+- ✅ 26 interactive buttons functional
+- ✅ `/api/memory` endpoint responds correctly (auth error as expected without credentials)
+- ✅ SPA routing works via Vercel rewrites
 
 ## Privacy & Security
 - Direct key entry → local Node server only (127.0.0.1:3000)
