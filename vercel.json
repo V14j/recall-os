@@ -1,9 +1,10 @@
 {
-  "buildCommand": "echo 'static site'",
+  "buildCommand": "true",
   "outputDirectory": ".",
   "functions": {
     "api/memory.js": {
-      "maxDuration": 100
+      "maxDuration": 100,
+      "runtime": "nodejs20.x"
     }
   },
   "rewrites": [
@@ -12,5 +13,5 @@
       "destination": "/index.html"
     }
   ],
-  "ignoreCommand": "git check-ignore -q .vercelignore || echo 'ignored'"
+  "installCommand": "echo 'no install'"
 }
