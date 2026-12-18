@@ -3,8 +3,7 @@
   "outputDirectory": ".",
   "functions": {
     "api/memory.js": {
-      "maxDuration": 100,
-      "runtime": "nodejs20.x"
+      "maxDuration": 100
     }
   },
   "rewrites": [
