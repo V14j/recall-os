@@ -1,7 +1,6 @@
 {
   "buildCommand": "echo 'static site'",
   "outputDirectory": ".",
-  "framework": "none",
   "functions": {
     "api/memory.js": {
       "maxDuration": 100
@@ -12,5 +11,6 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "ignoreCommand": "git check-ignore -q .vercelignore || echo 'ignored'"
 }
