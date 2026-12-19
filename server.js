@@ -39,7 +39,8 @@ http.createServer(async(req,res)=>{
   const id=req.headers.authorization?.slice(7)
   if(action==='disconnect'){sessions.delete(id);return send(res,200,{closed:true})}
   const session=sessions.get(id)
-  if(session&&session.until>Date.now())req.hindsight=session
+  if(!session||session.until<=Date.now())return send(res,403,{error:'Local Hindsight session locked or expired. Connect again.'})
+  req.hindsight=session
   await handler(req,res)
  }catch(e){send(res,502,{error:handler.message(e)})}
 }).listen(port,'127.0.0.1')

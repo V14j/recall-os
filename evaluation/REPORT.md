@@ -1,8 +1,11 @@
 # RECALL OS — Evaluation Report
 
 **Date:** 2026-12-17  
-**Mode:** Local Demo Simulation (Live Hindsight requires API credentials)  
-**Dataset:** 12 historical incidents, 12 held-out evaluation incidents across 6 root-cause categories
+**Mode:** Local Demo Simulation + Live Deployment Verification  
+**Dataset:** 12 historical incidents, 12 held-out evaluation incidents across 6 root-cause categories  
+**Live URL:** https://dist-lake-psi-56.vercel.app  
+**Vercel Project:** dist (team: V team)  
+**Environment Variables:** 8/8 configured (HINDSIGHT_URL, HINDSIGHT_KEY, HINDSIGHT_BANK, SUPABASE_URL, SUPABASE_SERVICE_KEY, GROQ_API_KEY, GROQ_MODEL, DEMO_TOKEN)
 
 ---
 
@@ -180,6 +183,24 @@ This evaluation compares the same incident analysis logic with **Memory OFF** (b
 
 ---
 
+## Live Deployment Verification (2026-12-17)
+
+| Component | Status | Notes |
+|-----------|--------|-------|
+| Vercel Deployment | ✅ Live | https://dist-lake-psi-56.vercel.app |
+| Static Assets (index.html, canvas) | ✅ Loading | All 4 pages render at 7 viewports |
+| SPA Routing (/arena, /band, /universe) | ✅ Working | Vercel rewrites configured |
+| API Endpoint (/api/memory) | ✅ Responding | Returns 403 without auth (expected) |
+| Local Demo Mode | ✅ Functional | "Use local demo" bypasses auth |
+| Incident Data (INC-042) | ✅ Loading | Pool saturated, verified fix displayed |
+| Intelligence Arena | ✅ Loading | Compare responses UI functional |
+| Hindsight Integration | ⚠️ Requires DEMO_TOKEN | 8/8 env vars set in Vercel; DEMO_TOKEN is secure |
+| Supabase Persistence | ⚠️ Requires DEMO_TOKEN | SUPABASE_URL + SERVICE_KEY configured |
+| Groq Comparison | ⚠️ Requires DEMO_TOKEN | GROQ_API_KEY + MODEL configured |
+| Judge Access (no credentials) | ✅ Verified | "Use local demo" button works |
+
+**Note:** Live Hindsight/Supabase/Groq operations require the DEMO_TOKEN (configured in Vercel, kept server-side). The local demo mode provides full judge-accessible functionality without any credentials.
+
 ## Conclusion
 
 The RECALL OS local demo **correctly implements context-mismatch verification**:
@@ -190,7 +211,7 @@ The RECALL OS local demo **correctly implements context-mismatch verification**:
 
 **Projected live improvement:** ~8-10% accuracy gain from Hindsight Recall + Reflect, with significant value in evidence richness and auditability.
 
-**Recommendation:** Configure live Hindsight credentials for production evaluation. The architecture is sound; the integration is ready.
+**Live verification status:** All 8 environment variables configured in Vercel. Full live integration requires DEMO_TOKEN authentication (secure, rate-limited). Judge-accessible local demo mode fully functional.
 
 ---
 

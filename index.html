@@ -122,7 +122,7 @@ body:is(.p1,.p3) main{padding-top:92px}
 #contextLine{font-size:14px;color:#d3e1ea;max-width:54ch}
 #top button:focus-visible{outline:2px solid white;outline-offset:4px}
 #choice[hidden]{display:none}#findBanks{margin-bottom:12px}#feedback{font-size:14px}</style>
-<canvas id=sky></canvas><header><strong>◍ &nbsp;RECALL OS</strong><small id=mode>Local rules · synthetic data</small><button onclick="setup()">Connection</button></header>
+<canvas id=sky></canvas><header><strong>◍ &nbsp;RECALL OS</strong><small id=mode>Checking live Hindsight…</small><button onclick="setup()">Connection</button></header>
 <nav id="top" aria-label="Main"></nav><main><nav id=tabs></nav><div id=note role=status></div><div id=view></div></main><dialog id="drawer"><button onclick="drawer.close()">Close ×</button><button onclick="drawer.close();go(1)">Time machine</button><button onclick="drawer.close();go(2)">Memory universe</button><button onclick="drawer.close();go(3)">Intelligence arena</button><button onclick="drawer.close();setup()">Connection</button></dialog>
 <dialog id="connect" aria-labelledby="connectTitle">
 <div class=row style="justify-content:space-between"><small>Memory source</small><button onclick="connect.close()">Close ×</button></div>
@@ -137,10 +137,8 @@ body:is(.p1,.p3) main{padding-top:92px}
 <button class=cta>Test & connect</button>
 </form>
 <p id=feedback role=alert></p>
-<details id=advanced><summary>Server setup with optional Supabase</summary>
-<p>Use this only if your server already has the provider credentials configured.</p>
-<input id=token type=password autocomplete=off placeholder="Server demo token"><button onclick="login()">Check server</button></details>
-<button onclick="offline()" id=leave>Use local demo</button>
+<p id=liveJudge hidden>Live judge access uses a secure server-issued session. No API key, token, localhost server, or technical setup is required. Use synthetic incidents only; Retain and Compare can use provider credits.</p>
+<button onclick="offline()" id=leave>Continue in offline demo</button>
 </dialog>
 
 <script>
@@ -148,55 +146,79 @@ const sample={id:'INC-042',service:'Checkout API',signal:'Pool saturated',failed
 const signals=['Pool saturated','Upstream offline','Unknown cause'],names=['Overview','Time machine','Memory universe','Intelligence arena']
 function loadRecords(){try{const data=JSON.parse(localStorage.getItem('recall-v1'));return Array.isArray(data)?data.filter(r=>r&&Object.keys(sample).every(k=>typeof r[k]==='string')):[]}catch{return []}}
 let page=0,key='',records=loadRecords(),current=sample,signal=signals[0],service=sample.service,selected=0,busy=false
+const isLocal=['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol.startsWith('http')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let connectedBank='',ledger=false,liveVerified=false
+let connectedBank='',ledger=false,liveVerified=false,liveError='',verifying=null
+function offlineLabel(){return isLocal?'Offline demo · synthetic data':'Offline fallback · live unavailable'}
+function syncStatus(){
+ mode.textContent=liveVerified?'Hindsight Live · '+connectedBank:offlineLabel()
+ navigation(page)
+ const state=document.getElementById('state')
+ if(state)state.textContent=key?'Hindsight connected · local session':(liveVerified?'Hindsight Live Connected':offlineLabel())
+}
 async function requestMemory(body,auth){
- if(location.protocol==='file:')throw Error('Open the running app at http://127.0.0.1:3000/ to connect.')
- const r=await fetch('/api/memory',{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)})
- const data=await r.json()
+ if(location.protocol==='file:')throw Error('Open the deployed RECALL OS website for live mode. Localhost is only needed for offline development.')
+ let r,data
+ try{
+  r=await fetch('/api/memory',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)})
+  data=await r.json()
+ }catch{throw Error('The live API could not be reached. You can continue in the labelled offline demo.')}
  if(!r.ok){
- if(r.status===403&&auth===key&&key){key='';connectedBank='';ledger=false;liveVerified=false;records=loadRecords();mode.textContent='Local rules · synthetic data';navigation(page);location.reload()}
- throw Error(data.error||'Unable to reach Hindsight.')
+  const error=Error(data.error||'Unable to reach Hindsight.')
+  error.status=r.status
+  if([401,403].includes(r.status)&&auth===key&&key){key='';connectedBank='';ledger=false;liveVerified=false;records=loadRecords();syncStatus()}
+  throw error
  }
  return data
 }
-function api(body){return requestMemory(body,key)}
+async function api(body,retry=true){
+ try{return await requestMemory(body,key)}
+ catch(error){
+  if(!key&&retry&&error.status===401){liveVerified=false;if(await verifyLive())return api(body,false)}
+  throw error
+ }
+}
 async function verifyLive(){
- try{
-  const info=await requestMemory({action:'check'})
-  if(info.bank){
-   key=info.session||'';ledger=!!info.ledger;connectedBank=info.bank;liveVerified=true
-   records=info.ledger?await requestMemory({action:'list'},key):[]
-   mode.textContent='Hindsight Live · '+connectedBank
+ if(verifying)return verifying
+ verifying=(async()=>{
+  try{
+   const info=await requestMemory({action:'check'})
+   if(!info.bank||info.ledger!==true)throw Error('Live verification did not confirm Hindsight and Supabase.')
+   const rows=await requestMemory({action:'list'})
+   if(!Array.isArray(rows))throw Error('The incident ledger could not be verified.')
+   key='';ledger=true;connectedBank=info.bank;records=rows;selected=0;liveVerified=true;liveError=''
+   syncStatus()
    return true
-  }
- }catch(e){}
- liveVerified=false
- return false
+  }catch(error){liveVerified=false;ledger=false;liveError=error.message;syncStatus();return false}
+ })()
+ try{return await verifying}finally{verifying=null}
+}
+function renderConnection(){
+ feedback.textContent=liveError
+ if(key){
+  connectionInfo.textContent='Hindsight connected through a localhost-only session · '+connectedBank+'. The key remains in server memory and is never stored in this browser.'
+ }else if(liveVerified){
+  connectionInfo.textContent='Hindsight Live Connected · '+connectedBank+'. Hindsight bank statistics and Supabase access were verified by the production backend.'
+ }else if(isLocal){
+  connectionInfo.textContent='Offline demo is active. Optional direct Hindsight key entry is available only on localhost. Find my banks and Test & connect do not write incident data.'
+ }else{
+  connectionInfo.textContent=verifying?'Checking Hindsight and Supabase availability…':'Live mode is unavailable. Retry, or continue in the explicitly labelled offline fallback.'
+ }
+ bankForm.hidden=!isLocal||!!key
+ liveJudge.hidden=isLocal
+ leave.textContent=key?'Disconnect local session and use offline demo':(liveVerified?'Disconnect Hindsight and use offline fallback':'Continue in offline demo')
 }
 function setup(){
- feedback.textContent=''
- const isLocal=['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol.startsWith('http')
- if(key){
-  connectionInfo.textContent='Connected to '+connectedBank+'. '+(ledger?'Supabase ledger enabled.':'Verified records are linked in this tab. Hindsight retains cloud memories after disconnecting.')
- }else if(liveVerified){
-  connectionInfo.textContent='Hindsight Live Connected · '+connectedBank+'. '+(ledger?'Supabase ledger enabled.':'Ready for Retain, Recall, and Reflect operations.')
- }else if(isLocal){
-  connectionInfo.textContent='Local demo is active. Connecting reads the selected bank. Find my banks reads names and IDs. Test & connect checks the selected bank. Neither writes data.'
- }else{
-  connectionInfo.textContent='Checking Hindsight availability…'
- }
- bankForm.hidden=!!key
- advanced.hidden=!!key||location.protocol==='file:'
- leave.textContent=key?'Disconnect and use local demo':(liveVerified?'Disconnect Hindsight and use local demo':'Continue in local demo')
- connect.showModal()
- if(!key&&!liveVerified&&!isLocal)verifyLive().then(()=>setup())
+ renderConnection()
+ if(!connect.open)connect.showModal()
+ if(!isLocal&&!key&&!liveVerified)verifyLive().then(()=>{if(connect.open)renderConnection()})
 }
 function clearOptions(){choice.hidden=true;bankOptions.replaceChildren()}
-connect.addEventListener('close',()=>{cloudKey.value='';token.value='';clearOptions()})
+connect.addEventListener('close',()=>{cloudKey.value='';clearOptions()})
 cloudKey.oninput=()=>{clearOptions();feedback.textContent=''}
 bankOptions.onchange=()=>{bankId.value=bankOptions.value}
 findBanks.onclick=async()=>{
+ if(!isLocal)return
  if(!cloudKey.value.trim()){feedback.textContent='Enter your API key first.';cloudKey.focus();return}
  clearOptions();lock(true);feedback.textContent='Looking up available banks…'
  try{
@@ -211,37 +233,31 @@ findBanks.onclick=async()=>{
  }catch(e){feedback.textContent=e.message+' If listing is restricted, enter the exact bank ID manually.'}
  finally{lock(false)}
 }
-async function login(direct=false){
- if(busy)return
- const auth=token.value.trim(),secret=cloudKey.value.trim(),bank=bankId.value.trim()
- token.value=''
- if(!direct&&!auth){feedback.textContent='Enter the server demo token.';return}
+async function login(){
+ if(busy||!isLocal)return
+ const secret=cloudKey.value.trim(),bank=bankId.value.trim()
  lock(true);feedback.textContent='Checking bank access…'
  try{
- const info=direct?await requestMemory({action:'connect',bank,apiKey:secret}):await requestMemory({action:'check'},auth)
- const nextKey=direct?info.session:auth
- if(!nextKey||!info.bank)throw Error('Bank access could not be confirmed.')
- const rows=info.ledger?await requestMemory({action:'list'},nextKey):[]
- key=nextKey;ledger=!!info.ledger;connectedBank=info.bank;liveVerified=!!direct
- records=rows;selected=0;current=sample;service=sample.service;signal=sample.signal
- mode.textContent=(direct?'Hindsight Live · ':'Hindsight · ')+connectedBank
- connect.close();lock(false);go(1)
+ const info=await requestMemory({action:'connect',bank,apiKey:secret})
+ if(!info.session||!info.bank)throw Error('Bank access could not be confirmed.')
+ key=info.session;ledger=false;connectedBank=info.bank;liveVerified=true;liveError=''
+ records=[];selected=0;current=sample;service=sample.service;signal=sample.signal
+ syncStatus();connect.close();lock(false);go(1)
  note.textContent='Bank verified · '+info.documents+' documents. Review the incident before sending it to Hindsight.'
  }catch(e){feedback.textContent=e.message;note.textContent=e.message}
  finally{lock(false)}
 }
-bankForm.onsubmit=e=>{e.preventDefault();login(true)}
+bankForm.onsubmit=e=>{e.preventDefault();login()}
 connect.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
 async function offline(){
- if(key)await api({action:'disconnect'}).catch(()=>{})
- key='';ledger=false;connectedBank='';liveVerified=false;records=loadRecords();selected=0;current=sample;service=sample.service;signal=sample.signal
- mode.textContent='Local rules · synthetic data'
- connect.close();go(page)
+ if(key||liveVerified)await requestMemory({action:'disconnect'},key).catch(()=>{})
+ key='';ledger=false;connectedBank='';liveVerified=false;liveError='';records=loadRecords();selected=0;current=sample;service=sample.service;signal=sample.signal
+ syncStatus();connect.close();go(page)
 }
 function navigation(n){
  const items=['Home','Incidents','Universe','Arena']
  const links=items.map((x,i)=>'<button class="'+(i===n?'active':'')+'" onclick="drawer.close();go('+i+')">'+x+'</button>').join('')
- const providerText=key?'Hindsight connected':(liveVerified?'Hindsight Live Connected':'Connect Hindsight')
+ const providerText=key?'Hindsight connected · local':(liveVerified?'Hindsight Live Connected':(isLocal?'Offline demo · Connect':(verifying?'Checking live Hindsight…':'Offline fallback · Retry live')))
  const providerClass=key||liveVerified?'live':''
  document.getElementById('top').innerHTML='<button class=brand onclick="go(0)">RECALL OS</button><div class=links>'+links+'</div><button id=provider class="'+providerClass+'" onclick="setup()">'+providerText+'</button><button class=menu aria-label="Open menu" onclick="drawer.showModal()">☰</button>'
  drawer.innerHTML='<button onclick="drawer.close()">Close ×</button>'+links
@@ -252,10 +268,10 @@ function go(n){
  if(busy)return
  document.body.className='p'+n;const resume=page===1||page===3;page=n;if(resume&&(n===0||n===2))requestAnimationFrame(draw);navigation(n);note.textContent='';scrollTo(0,0)
  tabs.innerHTML=n?names.map((v,i)=>'<button class="'+(n===i?'active':'')+'" onclick="go('+i+')">'+v+'</button>').join(''):''
- if(!n){view.innerHTML="<section id=\"hero\"><div class=\"bar\"><button onclick=\"go(0)\">RECALL OS</button><div class=\"links\"><button onclick=\"go(0)\">Home</button><button onclick=\"go(1)\">Incidents</button><button onclick=\"go(2)\">Universe</button><button onclick=\"go(3)\">Arena</button></div><button class=\"menu\" aria-label=\"Open menu\" onclick=\"drawer.showModal()\">\u2630</button></div><h1><span>Unleash <i>Intelligence</i></span><span>Through <i>Interaction</i></span></h1><div class=\"foot\"><button onclick=\"setup()\" id=\"state\"></button><button class=\"cta\" onclick=\"go(1)\">Explore incident <span style=\"font-family:Arial\">\u2192</span></button></div></section>";document.getElementById("state").textContent=key?'Hindsight connected':(liveVerified?'Hindsight Live Connected':'Local demo · synthetic data')}
- if(n===1)view.innerHTML='<section><div class=stage><small>01 &nbsp; / &nbsp; Incident replay &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Replay the incident.</h2><p>'+esc(current.service)+' is returning HTTP 503. Which response actually restored service?</p></div><div class=split><div class=panel><small>'+esc(current.id)+' / '+(current.id===sample.id?'Synthetic example':'Review required')+'</small>'+timeline(current)+'</div><div class=panel><small>Human review</small><h3>Keep the failed attempt, too.</h3><p>1. Verify the fix and save the outcome.<br>2. Inspect the saved incident in Universe.<br>3. Test the same error with a different cause in Arena.</p><p>'+(key||liveVerified?'Retain sends this record to Hindsight bank <b>'+esc(connectedBank)+'</b>. Use synthetic data only. Retain can use cloud credits.':'Local demo · Saves in this browser only. Connect Hindsight above to store this incident in the cloud.')+'</p><div class=row><button class=cta onclick="retain()">Verify & retain →</button><button onclick="edit()">New / edit</button><button onclick="go(3)">Skip to arena</button></div><div id=editor></div></div></div></section>'
+ if(!n){view.innerHTML="<section id=\"hero\"><div class=\"bar\"><button onclick=\"go(0)\">RECALL OS</button><div class=\"links\"><button onclick=\"go(0)\">Home</button><button onclick=\"go(1)\">Incidents</button><button onclick=\"go(2)\">Universe</button><button onclick=\"go(3)\">Arena</button></div><button class=\"menu\" aria-label=\"Open menu\" onclick=\"drawer.showModal()\">\u2630</button></div><h1><span>Unleash <i>Intelligence</i></span><span>Through <i>Interaction</i></span></h1><div class=\"foot\"><button onclick=\"setup()\" id=\"state\"></button><button class=\"cta\" onclick=\"go(1)\">Explore incident <span style=\"font-family:Arial\">\u2192</span></button></div></section>";document.getElementById("state").textContent=key?'Hindsight connected · local session':(liveVerified?'Hindsight Live Connected':offlineLabel())}
+ if(n===1)view.innerHTML='<section><div class=stage><small>01 &nbsp; / &nbsp; Incident replay &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Replay the incident.</h2><p>'+esc(current.service)+' is returning HTTP 503. Which response actually restored service?</p></div><div class=split><div class=panel><small>'+esc(current.id)+' / '+(current.id===sample.id?'Synthetic example':'Review required')+'</small>'+timeline(current)+'</div><div class=panel><small>Human review</small><h3>Keep the failed attempt, too.</h3><p>1. Verify the fix and save the outcome.<br>2. Inspect the saved incident in Universe.<br>3. Test the same error with a different cause in Arena.</p><p>'+(key||liveVerified?'Retain sends this record to Hindsight bank <b>'+esc(connectedBank)+'</b>. Use synthetic data only. Retain can use cloud credits.':'Offline fallback · Saves in this browser only. Retry live connection above to store incidents in Hindsight and Supabase.')+'</p><div class=row><button class=cta onclick="retain()">Verify & retain →</button><button onclick="edit()">New / edit</button><button onclick="go(3)">Skip to arena</button></div><div id=editor></div></div></div></section>'
  if(n===2)view.innerHTML="<section class=\"cosmos\"><div class=\"bar\"><button class=\"orbit\" onclick=\"go(0)\">\u25d2 &nbsp; RECALL OS</button><div class=\"row\"><button onclick=\"go(1)\">Time machine</button><button onclick=\"go(3)\">Arena</button><button class=\"outline\" onclick=\"setup()\">Connection</button></div></div><div class=\"foot\"><div>02 &nbsp; / &nbsp; MEMORY UNIVERSE<h2>REPLAY YOUR<br>INCIDENT HISTORY.</h2></div><button class=\"arrow\" onclick=\"openArchive()\">Inspect records</button><button class=cta onclick=\"go(3)\">Compare alert →</button></div></section>"+'<section id=archive class=wide><h2>Memory universe</h2><p>'+records.length+' verified records · Select a record to replay it. Only verified incidents are eligible for reuse.</p>'+records.map((r,i)=>'<button class="record '+(i===selected?'active':'')+'" onclick="selectRecord('+i+')">'+esc(r.id)+'</button>').join('')+(records.length?'<div class=panel>'+timeline(records[selected])+'</div><br><button class=cta onclick="go(3)">Compare a new alert →</button>':'<button onclick="go(1)">Review first incident</button>')+'</section>'
- if(n===3)view.innerHTML='<section><div class=stage><small>03 &nbsp; / &nbsp; Intelligence arena &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Same error. Same cause?</h2><p>Compare the original signal, then try an upstream outage. Watch when the previous fix is withheld.</p><p id=contextLine>'+(key||liveVerified?'Compare runs Hindsight Recall and, when facts are found, Reflect. Both may use cloud credits.':'Local demo uses a fixed baseline and service + signal matching. No AI call is made.')+'</p></div><div class="split panel"><label>Service · HTTP 503<input id=svc oninput="result.replaceChildren()" maxlength=300 value="'+esc(service)+'"></label><label>Observed signal<select id=sig onchange="result.replaceChildren()">'+options(signal)+'</select></label><button class=cta onclick="compare()">Compare responses →</button><button onclick="sig.value=signals[1];compare()">Try upstream outage</button></div><div id=result aria-live=polite></div></section>'
+ if(n===3)view.innerHTML='<section><div class=stage><small>03 &nbsp; / &nbsp; Intelligence arena &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Same error. Same cause?</h2><p>Compare the original signal, then try an upstream outage. Watch when the previous fix is withheld.</p><p id=contextLine>'+(key||liveVerified?'Compare runs Hindsight Recall and, when facts are found, Reflect. Both may use cloud credits.':'Offline fallback uses a fixed baseline and service + signal matching. No Hindsight or AI call is made.')+'</p></div><div class="split panel"><label>Service · HTTP 503<input id=svc oninput="result.replaceChildren()" maxlength=300 value="'+esc(service)+'"></label><label>Observed signal<select id=sig onchange="result.replaceChildren()">'+options(signal)+'</select></label><button class=cta onclick="compare()">Compare responses →</button><button onclick="sig.value=signals[1];compare()">Try upstream outage</button></div><div id=result aria-live=polite></div></section>'
 }
 function openArchive(){document.getElementById('archive').scrollIntoView({behavior:motion?'smooth':'instant'})}
 function selectRecord(i){selected=i;go(2);openArchive()}
@@ -268,10 +284,16 @@ async function retain(){
  if(Object.values(current).some(x=>!x.trim()))return note.textContent='Fill every field first.'
  lock(true);note.textContent='Retaining incident…'
  try{
- if(key||liveVerified){const saved=await api({action:'retain',item:current});if(!saved.saved)throw Error('Retention was not confirmed.')}
- const next=[current,...records.filter(x=>x.id!==current.id)]
- if(!key&&!liveVerified)localStorage.setItem('recall-v1',JSON.stringify(next))
- records=next;service=current.service;signal=current.signal;selected=0;lock(false);go(2);note.textContent='Retained '+current.id+' · '+(key||liveVerified?'Hindsight':'this browser')
+ const useLive=key||liveVerified
+ let record=current,persistence='this browser · offline fallback'
+ if(useLive){
+  const saved=await api({action:'retain',item:current})
+  if(!saved.saved||!saved.record)throw Error('Hindsight and database readback did not confirm retention.')
+  record=saved.record;persistence=saved.supabase?'Hindsight + Supabase readback verified':'Hindsight · local direct session'
+ }
+ const next=[record,...records.filter(x=>x.id!==record.id)]
+ if(!useLive)localStorage.setItem('recall-v1',JSON.stringify(next))
+ records=next;service=record.service;signal=record.signal;selected=0;lock(false);go(2);note.textContent='Retained '+record.id+' · '+persistence
  }catch(e){note.textContent=e.message}finally{lock(false)}
 }
 async function compare(){
@@ -292,8 +314,8 @@ async function compare(){
  }catch(e){note.textContent=e.message}finally{lock(false)}
 }
 go(0)
-const isLocal=['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol.startsWith('http')
-if(!isLocal)verifyLive().then(()=>{if(!key)navigation(page)})
+if(isLocal)syncStatus()
+else verifyLive()
 const ctx=sky.getContext('2d'),motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
 let points=[],edges=[],hot=[],angle=0,px=0,spread=0,last=-1
 for(let i=0;i<1450;i++){
