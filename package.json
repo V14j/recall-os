@@ -9,6 +9,6 @@
     "test:evaluation": "node evaluation/run-live.mjs"
   },
   "engines": {
-    "node": "24.x"
+    "node": "22.x"
   }
 }

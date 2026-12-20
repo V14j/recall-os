@@ -1,0 +1,15 @@
+{
+  "buildCommand": "echo 'static site'",
+  "outputDirectory": ".",
+  "functions": {
+    "api/memory.js": {
+      "maxDuration": 100
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
