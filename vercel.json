@@ -27,6 +27,5 @@
       "destination": "/api/index"
     }
   ],
-  "installCommand": "echo 'no install'",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':!vercel.json' ':!package-lock.json' || echo 'changed'"
+  "installCommand": "echo 'no install'"
 }
