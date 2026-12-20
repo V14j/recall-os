@@ -36,7 +36,7 @@ RECALL OS is an organizational intelligence platform that converts engineering i
 │              └─────────────────────────────────┘               │
 └─────────────────────────────────────────────────────────────────┘
                               │
-                    HTTP/JSON (localhost only)
+                    HTTP/JSON (local dev path)
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                    NODE.JS SERVER (server.js)                   │
@@ -93,21 +93,25 @@ RECALL OS is an organizational intelligence platform that converts engineering i
 
 ---
 
-### 2. Backend API (api/memory.js)
+### 2. Local and managed memory APIs
 
 **Endpoints (all POST /api/memory):**
 
 | Action | Auth | Description |
 |--------|------|-------------|
-| `banks` | Direct API key | List Hindsight banks |
-| `connect` | Direct API key | Create session, verify bank |
-| `check` | Session token | Verify bank access, return ledger status |
+| `banks` | Localhost only, direct key | List Hindsight banks |
+| `connect` | Localhost only, direct key | Create session, verify bank |
+| `check` | Same-origin managed entry or local session | Verify bank access, return ledger status |
 | `list` | Session token | List Supabase episodes (if configured) |
 | `retain` | Session token | Store incident in Hindsight + Supabase |
 | `compare` | Session token | Recall + Reflect + optional Groq comparison |
 | `disconnect` | Session token | End session |
 
-**Session Management:**
+**Managed deployment**
+
+The static app and handler in `dist/` run on Vercel. A same-origin check verifies the bank and ledger before issuing a signed 30-minute Secure, HttpOnly, SameSite=Strict cookie. List, compare and retain require that cookie. Disconnect clears it. The browser limits each check and list request to 20 seconds so an interrupted connection can be retried. The signing secret stays on the server. This demo has no individual user accounts.
+
+**Local session management**
 - UUID-based, 1-hour TTL, in-memory Map
 - Auto-cleanup every 30s
 - Host header validation (localhost only)
@@ -122,7 +126,7 @@ RECALL OS is an organizational intelligence platform that converts engineering i
 **Supabase Integration:**
 - REST API: `{SUPABASE_URL}/rest/v1/episodes`
 - Auth: Service role key (server-side only)
-- RLS: Enabled, service_role has full access
+- RLS enabled. Only server SELECT, INSERT and UPDATE are granted for episodes.
 - Schema: `episodes(id, service, signal, failed, fix, proof, created_at)`
 
 **Groq Comparison (Optional):**
@@ -151,7 +155,8 @@ RECALL OS is an organizational intelligence platform that converts engineering i
 {
   document_id: "INC-042",
   content: JSON.stringify(incident),
-  metadata: { episode: "INC-042" }
+  metadata: { episode: "INC-042", synthetic: "true" },
+  tags: ["recall-os", "synthetic", "judge"]
 }
 ```
 
@@ -182,18 +187,18 @@ created_at TIMESTAMPTZ DEFAULT NOW()
 | Host Validation | Rejects non-localhost Host headers |
 | Origin Validation | Rejects cross-origin requests |
 | CSRF | Same-origin + origin check |
-| Rate Limiting | Request body ≤12KB |
-| Session | 1hr TTL, auto-cleanup, in-memory |
+| Rate Limiting | 40 requests per 60 seconds per socket address per instance, plus a 12,000-byte payload limit |
+| Session | Local 1-hour UUID or managed signed cookie |
 | Credentials | Never logged, never in browser storage (direct mode) |
 | Supabase | Service role key server-side only |
-| Hindsight | API key in session memory only |
+| Hindsight | Local session memory or managed server environment |
 | Groq | API key server-side only |
 
 **Data Flow:**
 ```
 User enters Hindsight key → Server validates with Hindsight → 
 Session created (server memory) → User retains incident → 
-Server calls Hindsight Memories API + Supabase (if configured) → 
+Local direct mode uses Hindsight only. Managed mode also upserts and verifies the ledger row. →
 User disconnects → Session deleted
 ```
 
@@ -221,8 +226,8 @@ else → "No verified evidence linked to this service"
 
 **Live Mode (server-side in `compare` action):**
 1. Hindsight Recall with query: `{service} HTTP 503, {signal}`
-2. If results exist → Hindsight Reflect for insights
-3. Optional: Groq comparison (with/without evidence)
+2. Reflect runs alongside Recall with the same strict scope. The response includes reflection only when results exist.
+3. Managed Groq calls use identical incident text with zero or up to six recalled facts.
 4. Returns: results, reflection, comparison
 
 ---
@@ -232,13 +237,6 @@ else → "No verified evidence linked to this service"
 **Local Development:**
 ```
 npm start → node server.js → http://127.0.0.1:3000/
-```
-
-**Managed Server (with .env):**
-```
-node --env-file=.env server.js
-Required env: DEMO_TOKEN, HINDSIGHT_URL, HINDSIGHT_KEY, HINDSIGHT_BANK, SUPABASE_URL, SUPABASE_SERVICE_KEY
-Optional: GROQ_API_KEY, GROQ_MODEL
 ```
 
 **Vercel (Serverless):**
@@ -304,9 +302,9 @@ Client POST /api/memory {action: "compare", query: "Service HTTP 503, Signal"}
        │
        ▼
 Server: 
-  1. Hindsight Recall(query)
-  2. If results: Hindsight Reflect(query + results)
-  3. If Groq configured: Compare same prompt with/without evidence
+  1. Run Recall and Reflect concurrently using all_strict with recall-os and judge or evaluation.
+  2. Return up to eight facts. Suppress empty-result reflection.
+  3. Compare managed Groq outputs in parallel. Use up to 1,536 tokens and low reasoning for GPT-OSS.
        │
        ▼
 Response: {results, reflection, comparison}
@@ -325,7 +323,7 @@ Client renders split view:
 | Aspect | Current | Production Path |
 |--------|---------|-----------------|
 | Sessions | In-memory Map | Redis or database |
-| Rate Limiting | Basic body size | Token bucket per session |
+| Rate Limiting | Per-instance request counter | Token bucket per session |
 | Hindsight | Direct API calls | Connection pooling, retry logic |
 | Supabase | Direct REST | Connection pooler (PgBouncer) |
 | Frontend | Single HTML | CDN + code splitting |
@@ -335,10 +333,10 @@ Client renders split view:
 
 ## Known Limitations
 
-1. **Single-threaded Node server** — Not suitable for concurrent production load
-2. **In-memory sessions** — Lost on restart, no horizontal scaling
-3. **No authentication** — Relies on host allowlist + demo token
-4. **No audit logging** — Only Supabase RLS provides access control
+1. **Local single-threaded Node server** — Not suitable for concurrent production load
+2. **Local in-memory sessions** — Lost on restart, no horizontal scaling
+3. **Shared demo** — Signed session cookies do not identify individual users
+4. **Observability** — Sanitized upstream status logs are not a per-user audit trail
 5. **Canvas 2D for 3D** — Limited to ~1500 particles; WebGL needed for scale
 6. **No real-time updates** — Polling or refresh required
 7. **Synthetic data only** — No log ingestion pipeline

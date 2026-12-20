@@ -17,81 +17,28 @@ npm start
 On Windows: double-click `START RECALL OS.cmd` or `OPEN RECALL OS.url`
 
 ## One-Minute Demo
-1. **Connect Hindsight** — Enter API key, find banks, test & connect. Or *Continue in local demo*.
-2. **Explore Incident** — INC-042: Pool saturated, failed restart, verified fix (38% pool usage).
-3. **Verify & Retain** — Sends to Hindsight (live) or localStorage (demo).
-4. **Memory Universe** — 3D graph of retained incidents. Click nodes to inspect.
-5. **Intelligence Arena** — Compare Memory OFF vs ON. Same error, different cause? Fix withheld.
-6. **Try Upstream Outage** — Context-mismatch verification in action.
+1. Select **Connect Hindsight** on the live site to verify the managed bank and ledger. To practice without writes, select **Continue in local demo**. Localhost also supports a separate, temporary direct session.
+2. Open **Incidents** to review the synthetic example. Only select **Verify & retain** in local demo or an explicitly designated test bank. A live retention persists data.
+3. Inspect the saved example in **Memory Universe** and open **Arena**. Compare the matching signal, then choose **Try upstream outage** to check withholding.
 
-## Documentation
-- [Architecture](ARCHITECTURE.md) — System design, data flows, security
-- [Evaluation Report](evaluation/REPORT.md) — 12+12 incident benchmark, Memory OFF vs ON
-- [Judge Q&A](JUDGE_QA.md) — 60-second pitch, 15 core questions
-- [Final Test Report](FINAL_TEST_REPORT.md) — All test results
-- [Submission Checklist](SUBMISSION_CHECKLIST.md) — Hackathon deliverables tracking
+## Release and validation
 
-## Test Results
-| Suite | Passed | Failed |
-|-------|--------|--------|
-| Unit (`test.js`) | 3 | 0 |
-| Browser Demo Flow | 1 scenario | 0 |
-| Layout (10 viewports) | 60 | 0 |
-| Motion (256 frames) | 262 | 0 |
-| Security Audit | 7 | 0 |
-| **Live Inspection (7 viewports × 4 pages)** | **28** | **0** |
-| **API Endpoint** | **1** | **0** |
+- Deploy from `dist/` on the existing Vercel project `v-team6/dist`. The production function is `dist/api/memory.js`. Local development uses `server.js` and `api/memory.js`. Keep these copies aligned.
+- [Final test report and rollback](FINAL_TEST_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Measured QA runs](evaluation/closure.json)
+- Run `node --test test.js` for offline contract tests. The live evaluation runner can persist records. Use an isolated test bank and separate ledger for any write tests.
+- The Arena screen builds HTTP 503 queries. The HTTP 429 trial used the comparison API directly. Local demo uses a fixed baseline and browser storage.
+- Production Recall requires both `recall-os` and the selected scope tag (`judge` by default). Untagged history may be invisible. A successful connection does not guarantee matching evidence.
 
-Run tests:
-```bash
-node --test test.js
-python browser_test.py
-python layout_test.py
-python motion_test.py
-```
+## Privacy and deployment
 
-### Live Production Verification
-- ✅ All 4 pages (Home, Arena, Band, Universe) render correctly at 7 viewports (320×568 to 1920×1080)
-- ✅ Canvas 3D visualization loads on all pages
-- ✅ Navigation header present on all pages
-- ✅ 26 interactive buttons functional
-- ✅ `/api/memory` endpoint responds correctly (auth error as expected without credentials)
-- ✅ SPA routing works via Vercel rewrites
+The managed demo issues a signed, short-lived session after a same-origin check. It is a shared demonstration, not per-user isolation. Use synthetic, non-sensitive data only. Never commit environment files, CLI state, cookies or keys.
 
-## Privacy & Security
-- Direct key entry → local Node server only (127.0.0.1:3000)
-- Keys in server memory (1hr TTL), never in browser storage, never logged
-- Supabase service-role key, Groq key: server-side `.env` only
-- Host allowlist + origin validation + request size limits
-- No credentials in source — `.gitignore` / `.vercelignore` configured
-
-## Managed Server (Optional)
-```bash
-# .env required:
-DEMO_TOKEN=xxx
-HINDSIGHT_URL=https://api.hindsight.ai
-HINDSIGHT_KEY=xxx
-HINDSIGHT_BANK=xxx
-SUPABASE_URL=https://xxx.supabase.co
-SUPABASE_SERVICE_KEY=xxx
-# Optional:
-GROQ_API_KEY=xxx
-GROQ_MODEL=openai/gpt-oss-120b
-```
-Run: `node --env-file=.env server.js`
+Vercel supplies `HINDSIGHT_URL`, `HINDSIGHT_BANK`, `HINDSIGHT_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DEMO_TOKEN`, `GROQ_API_KEY` and `GROQ_MODEL`. The server checks the Hindsight endpoint and bank. Local Node uses a loopback-only, one-hour in-memory session. Local demo remains usable without these services.
 
 ## Design System
 - **Void:** #08090F | **Graphite:** #171923 | **Violet:** #A78BFA
 - **Platinum:** #D9DDE8 | **Emerald:** #34D399 | **Coral:** #F87171 | **Blue:** #60A5FA
 - **Fonts:** Space Grotesk / Inter / JetBrains Mono (fallback: Arial/Georgia/monospace)
-
-## Limitations (Prototype)
-- Local demo: fixed baseline, no live LLM/Hindsight calls
-- Version/architecture context detection requires live Reflect
-- Single-threaded Node server, in-memory sessions
-- Canvas 2D (~1500 particles), synthetic data only
-- Band agents separate from web workflow
-- Evaluation: demonstration-scale, not production validation
 
 ## Team
 | Member | Role |

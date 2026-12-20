@@ -110,6 +110,7 @@ test('compare performs real provider contracts and returns measured operation ti
  const groq=calls.filter(call=>call.url.includes('groq.com'))
  assert.equal(groq.length,2)
  assert.equal(groq[0].data.model,'test-model')
+ assert.ok(groq.every(call=>call.data.max_tokens===1536 && !('reasoning_effort' in call.data)))
  assert.equal(JSON.parse(groq[0].data.messages[1].content).evidence.length,0)
  assert.equal(JSON.parse(groq[1].data.messages[1].content).evidence.length,1)
  for(const key of ['recallMs','reflectMs','groqWithoutMemoryMs','groqWithMemoryMs','totalMs'])assert.equal(typeof compared.body.timings[key],'number')
@@ -163,8 +164,8 @@ test('localhost direct sessions never require or issue a managed cookie',async()
 })
 
 test('bank validation, encoding, and list contracts remain compatible',async()=>{
- for(const id of ['RECALL OS','Métier','a'.repeat(192)])assert.ok(handler.validBank(id))
- for(const id of ['','..','a/b','a\nb','é'.repeat(97)])assert.ok(!handler.validBank(id))
+ for(const id of ['RECALL OS','MÃ©tier','a'.repeat(192)])assert.ok(handler.validBank(id))
+ for(const id of ['','..','a/b','a\nb','Ã©'.repeat(97)])assert.ok(!handler.validBank(id))
  global.fetch=async(path,options)=>{
   assert.equal(options.method,'GET')
   assert.equal(options.body,undefined)
@@ -175,4 +176,21 @@ test('bank validation, encoding, and list contracts remain compatible',async()=>
  }
  assert.deepEqual(await handler.listBanks('https://memory.invalid','test'),{banks:[{id:'example',name:'RECALL OS'}]})
  assert.equal((await handler.checkBank('https://memory.invalid','RECALL OS','test')).bank,'RECALL OS')
+})
+
+test('GPT-OSS comparison reserves a bounded answer budget for both arms',async()=>{
+ const cookie=await connect()
+ const previous=process.env.GROQ_MODEL
+ try {
+  process.env.GROQ_MODEL='openai/gpt-oss-120b'
+  calls.length=0
+  const result=await invoke({action:'compare',query:'Checkout cancellation leaks a SQL lease'},{cookie})
+  assert.equal(result.status,200)
+  const requests=calls.filter(call=>call.url.includes('groq.com')).map(call=>call.data)
+  assert.equal(requests.length,2)
+  for(const data of requests){
+   assert.equal(data.reasoning_effort,'low')
+   assert.equal(data.max_tokens,1536)
+  }
+ } finally { process.env.GROQ_MODEL=previous }
 })

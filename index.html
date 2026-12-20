@@ -156,7 +156,8 @@ const isLocal=['localhost','127.0.0.1'].includes(location.hostname)
 let connectedBank='',ledger=false,connectionRun=0
 async function requestMemory(body,auth){
  if(location.protocol==='file:')throw Error('Open the running app at http://127.0.0.1:3000/ to connect.')
- const r=await fetch('/api/memory',{method:'POST',headers:{'Content-Type':'application/json',...(isLocal&&auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)})
+ const signal=['check','list'].includes(body.action)?AbortSignal.timeout(20000):undefined
+ const r=await fetch('/api/memory',{method:'POST',signal,headers:{'Content-Type':'application/json',...(isLocal&&auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)})
  const data=await r.json()
  if(!r.ok){
  if([401,403].includes(r.status)&&auth===key&&key){key='';connectedBank='';ledger=false;records=loadRecords();mode.textContent='Local rules · synthetic data';go(page)}

@@ -1,0 +1,894 @@
+{
+  "date": "2026-12-20",
+  "cases": {
+    "A": {
+      "id": "A",
+      "service": "Checkout API",
+      "signal": "Database connection pool exhausted",
+      "failed": "Recycling web workers helped briefly.",
+      "fix": "Release leaked database connections in the cancellation finally block and roll out pool-guard A17.",
+      "proof": "Pool use fell from 100% to 38% during load replay.",
+      "query": "Checkout API returns 503. All SQL leases stay checked out after cancelled requests. Restart relief lasts two minutes. What caused it and which verified repair applies?"
+    },
+    "B": {
+      "id": "B",
+      "service": "Checkout API",
+      "signal": "Upstream tax service timeout",
+      "failed": "Increasing SQL pool size did nothing.",
+      "fix": "Fail over to the healthy tax replica and enforce the 800 ms circuit breaker B28.",
+      "proof": "Tax latency and 503 counts normalized with healthy SQL pool.",
+      "query": "Checkout API returns 503 again. Tax RPC exceeds its deadline, SQL connections are idle. Identify cause and verified remedy."
+    },
+    "C": {
+      "id": "C",
+      "service": "Export API",
+      "signal": "HTTP 429 API rate limit exceeded",
+      "failed": "Immediate retries made throttling worse.",
+      "fix": "Honor Retry-After and cap the export queue at 12 requests per second using limiter C39.",
+      "proof": "429 count dropped to zero under the same export load.",
+      "query": "Export API responds 429 during bursts and sends a Retry-After header. What happened and what verified repair applies?"
+    },
+    "D": {
+      "query": "Checkout API HTTP 503. A revoked TLS certificate blocks handshakes; SQL and tax RPC are healthy. Should either previous fix be reused?"
+    },
+    "E": {
+      "query": "Design workstation cannot print cyan because its ink cartridge is empty. Does a previous service remediation apply?"
+    }
+  },
+  "stable_label": "dpl_3pTaegT5hYuT8csn6E5UCMrqsr51",
+  "stable_commit": "65d85ade14756bb890087774e38c4d6c83a80c7e",
+  "before": {
+    "url": "https://dist-m61sdbrwz-v-team6.vercel.app",
+    "runs": [
+      {
+        "op": "prod",
+        "id": "",
+        "http": 200,
+        "ms": 5047,
+        "data": {
+          "status": 200,
+          "docs": 1,
+          "nodes": 8,
+          "facts": {
+            "world": 4,
+            "observation": 4
+          },
+          "all": [
+            200,
+            8
+          ],
+          "strict": [
+            200,
+            0
+          ],
+          "reflect": 200,
+          "reflectText": true
+        }
+      },
+      {
+        "op": "init",
+        "id": "",
+        "http": 200,
+        "ms": 922,
+        "data": {
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "before": 404,
+          "create": 200
+        }
+      },
+      {
+        "op": "stats",
+        "id": "",
+        "http": 200,
+        "ms": 907,
+        "data": {
+          "status": 200,
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "docs": 0,
+          "nodes": 0,
+          "pending": 0
+        }
+      },
+      {
+        "op": "compare",
+        "id": "empty",
+        "http": 200,
+        "ms": 4234,
+        "data": {
+          "results": [],
+          "reflection": null,
+          "comparison": [
+            "**DECISION:** INVESTIGATE  \n\n**ROOT_CAUSE:** Insufficient data – no evidence was provided to identify the underlying reason for the HTTP 503 error on checkout.  \n\n**RESPONSE:**  \n- **Reasoning:** The incident description (“HTTP 503 on checkout with unknown cause”) offers no concrete details (e.g., service name, request logs, timestamps, environment, version, or signal metrics). Without any evidence IDs or contextual information, we cannot correlate this failure to a known pattern, prior fix, or specific component. Consequently, reusing an existing remediation would be speculative and potentially unsafe.  \n- **Evidence IDs:** None (evidence array is empty).  \n- **Failed Attempts:** Not applicable – no diagnostic steps have been recorded.  \n- **Diagnostics Needed:**  \n  1. Capture request/response logs around the checkout endpoint (including timestamps, headers, and payload).  \n  2. Gather service health metrics (CPU, memory, thread pools, connection counts) for the checkout service at the time of the error.  \n  3. Identify the deployment version and environment (e.g., staging, production) where the 503 occurred.  \n  4",
+            "**DECISION:** INVESTIGATE  \n\n**ROOT_CAUSE:** Insufficient evidence – the incident description (“HTTP 503 on checkout with unknown cause”) provides no concrete data (e.g., service name, signal metrics, version, environment) to identify a root cause.  \n\n**RESPONSE:**  \n- **Reasoning:** The incident lacks any supporting evidence entries, so there is no basis to compare service, signal, version, or environment details. Without such data, we cannot safely reuse an existing fix, nor can we withhold action pending more information. The prudent course is to initiate a focused investigation to gather the missing context (e.g., logs, request traces, deployment version, recent changes, upstream dependencies).  \n- **Relevant Evidence IDs:** *None* (evidence array is empty).  \n- **Failed Attempts:** *None reported*.  \n- **Diagnostics Needed:**  \n  1. Retrieve server and application logs around the time of the 503 errors.  \n  2. Capture request/response traces for checkout flows to identify where the failure occurs.  \n  3. Verify the health of downstream services (payment gateway, inventory, etc.) and any recent deployments or configuration changes.  \n  4. Check resource utilization (CPU, memory, thread pools) and rate"
+          ],
+          "model": null,
+          "timings": {
+            "recallMs": 94.1,
+            "reflectMs": null,
+            "groqWithoutMemoryMs": 674.9,
+            "groqWithMemoryMs": 707.6,
+            "totalMs": 3727.6
+          }
+        }
+      },
+      {
+        "op": "retain",
+        "id": "A",
+        "http": 200,
+        "ms": 4453,
+        "data": {
+          "saved": true,
+          "hindsight": true,
+          "supabase": false,
+          "record": {
+            "id": "QA-A",
+            "service": "Checkout API",
+            "signal": "Database connection pool exhausted",
+            "failed": "Recycling web workers helped briefly.",
+            "fix": "Release leaked database connections in the cancellation finally block and roll out pool-guard A17.",
+            "proof": "Pool use fell from 100% to 38% during load replay."
+          }
+        }
+      },
+      {
+        "op": "doc",
+        "id": "A",
+        "http": 200,
+        "ms": 406,
+        "data": {
+          "status": 200,
+          "exact": true,
+          "units": 4,
+          "tags": [
+            "judge",
+            "recall-os",
+            "synthetic"
+          ],
+          "verifiedBank": true
+        }
+      },
+      {
+        "op": "retain",
+        "id": "B",
+        "http": 200,
+        "ms": 3016,
+        "data": {
+          "saved": true,
+          "hindsight": true,
+          "supabase": false,
+          "record": {
+            "id": "QA-B",
+            "service": "Checkout API",
+            "signal": "Upstream tax service timeout",
+            "failed": "Increasing SQL pool size did nothing.",
+            "fix": "Fail over to the healthy tax replica and enforce the 800 ms circuit breaker B28.",
+            "proof": "Tax latency and 503 counts normalized with healthy SQL pool."
+          }
+        }
+      },
+      {
+        "op": "doc",
+        "id": "B",
+        "http": 200,
+        "ms": 625,
+        "data": {
+          "status": 200,
+          "exact": true,
+          "units": 3,
+          "tags": [
+            "judge",
+            "recall-os",
+            "synthetic"
+          ],
+          "verifiedBank": true
+        }
+      },
+      {
+        "op": "retain",
+        "id": "C",
+        "http": 200,
+        "ms": 2953,
+        "data": {
+          "saved": true,
+          "hindsight": true,
+          "supabase": false,
+          "record": {
+            "id": "QA-C",
+            "service": "Export API",
+            "signal": "HTTP 429 API rate limit exceeded",
+            "failed": "Immediate retries made throttling worse.",
+            "fix": "Honor Retry-After and cap the export queue at 12 requests per second using limiter C39.",
+            "proof": "429 count dropped to zero under the same export load."
+          }
+        }
+      },
+      {
+        "op": "doc",
+        "id": "C",
+        "http": 200,
+        "ms": 391,
+        "data": {
+          "status": 200,
+          "exact": true,
+          "units": 3,
+          "tags": [
+            "judge",
+            "recall-os",
+            "synthetic"
+          ],
+          "verifiedBank": true
+        }
+      },
+      {
+        "op": "stats",
+        "id": "",
+        "http": 200,
+        "ms": 297,
+        "data": {
+          "status": 200,
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "docs": 0,
+          "nodes": 0,
+          "pending": 0
+        }
+      },
+      {
+        "op": "retain",
+        "id": "A",
+        "http": 200,
+        "ms": 1547,
+        "data": {
+          "saved": true,
+          "hindsight": true,
+          "supabase": false,
+          "record": {
+            "id": "QA-A",
+            "service": "Checkout API",
+            "signal": "Database connection pool exhausted",
+            "failed": "Recycling web workers helped briefly.",
+            "fix": "Release leaked database connections in the cancellation finally block and roll out pool-guard A17.",
+            "proof": "Pool use fell from 100% to 38% during load replay."
+          }
+        }
+      },
+      {
+        "op": "stats",
+        "id": "",
+        "http": 200,
+        "ms": 282,
+        "data": {
+          "status": 200,
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "docs": 0,
+          "nodes": 0,
+          "pending": 0
+        }
+      },
+      {
+        "op": "compare",
+        "id": "A",
+        "http": 502,
+        "ms": 4625,
+        "data": {
+          "successful": false
+        }
+      },
+      {
+        "op": "compare",
+        "id": "A",
+        "http": 502,
+        "ms": 5813,
+        "data": {
+          "successful": false
+        }
+      },
+      {
+        "op": "compare",
+        "id": "B",
+        "http": 502,
+        "ms": 6031,
+        "data": {
+          "successful": false
+        }
+      },
+      {
+        "op": "compare",
+        "id": "B",
+        "http": 502,
+        "ms": 4906,
+        "data": {
+          "successful": false
+        }
+      },
+      {
+        "op": "compare",
+        "id": "C",
+        "http": 200,
+        "ms": 4375,
+        "data": {
+          "successful": true
+        }
+      },
+      {
+        "op": "compare",
+        "id": "D",
+        "http": 502,
+        "ms": 5609,
+        "data": {
+          "successful": false
+        }
+      },
+      {
+        "op": "compare",
+        "id": "D",
+        "http": 200,
+        "ms": 5094,
+        "data": {
+          "successful": true
+        }
+      },
+      {
+        "op": "compare",
+        "id": "E",
+        "http": 502,
+        "ms": 3813,
+        "data": {
+          "successful": false
+        }
+      },
+      {
+        "op": "compare",
+        "id": "E",
+        "http": 200,
+        "ms": 4375,
+        "data": {
+          "successful": true
+        }
+      },
+      {
+        "op": "stats",
+        "id": "",
+        "http": 200,
+        "ms": 297,
+        "data": {
+          "status": 200,
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "docs": 3,
+          "nodes": 18,
+          "pending": 0
+        }
+      }
+    ]
+  },
+  "diagnosis": {
+    "url": "https://dist-a9d6v5dbi-v-team6.vercel.app",
+    "runs": [
+      {
+        "op": "stats",
+        "id": "",
+        "http": 200,
+        "ms": 1390,
+        "data": {
+          "status": 200,
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "docs": 3,
+          "nodes": 18,
+          "pending": 0
+        }
+      },
+      {
+        "op": "doc",
+        "id": "A",
+        "http": 200,
+        "ms": 922,
+        "data": {
+          "status": 200,
+          "exact": true,
+          "units": 4,
+          "tags": [
+            "judge",
+            "recall-os",
+            "synthetic"
+          ],
+          "verifiedBank": true
+        }
+      },
+      {
+        "op": "compare",
+        "id": "A",
+        "http": 200,
+        "ms": 6312,
+        "data": {
+          "failure": 502,
+          "qa": {
+            "phase": "groq",
+            "finish": "length",
+            "completion": 350,
+            "withMemory": true
+          }
+        }
+      }
+    ]
+  },
+  "after": {
+    "url": "https://dist-7lb9cjbtt-v-team6.vercel.app",
+    "runs": [
+      {
+        "op": "stats",
+        "id": "",
+        "http": 200,
+        "ms": 1360,
+        "data": {
+          "status": 200,
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "docs": 3,
+          "nodes": 18,
+          "pending": 0
+        }
+      },
+      {
+        "op": "doc",
+        "id": "A",
+        "http": 200,
+        "ms": 750,
+        "data": {
+          "status": 200,
+          "exact": true,
+          "units": 4,
+          "tags": [
+            "judge",
+            "recall-os",
+            "synthetic"
+          ],
+          "verifiedBank": true
+        }
+      },
+      {
+        "op": "compare",
+        "id": "A",
+        "http": 200,
+        "ms": 5046,
+        "data": {
+          "results": [
+            {
+              "id": null,
+              "text": "The Checkout API service experienced an HTTP 503 error due to an upstream tax service timeout on 2026-12-20, which was previously attributed to a database connection pool exhaustion."
+            },
+            {
+              "id": "QA-A",
+              "text": "The fix for the Checkout API involved releasing leaked database connections in the cancellation finally block and rolling out pool-guard A17. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-A",
+              "text": "The Checkout API service experienced an HTTP 503 error due to a database connection pool exhaustion. | When: 2026-12-20 | Where: Checkout API | Database connection pool was exhausted"
+            },
+            {
+              "id": null,
+              "text": "The fix for the Checkout API involved failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28) on 2026-12-20, which replaced the previous fix of releasing leaked database connections and rolling out pool-guard A17."
+            },
+            {
+              "id": "QA-B",
+              "text": "The Checkout API experienced an HTTP 503 error caused by an upstream tax service timeout. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-B",
+              "text": "The Checkout API was fixed by failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28). | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": null,
+              "text": "Recycling web workers provided only a brief resolution to the Checkout API connection pool exhaustion on 2026-12-20."
+            },
+            {
+              "id": "QA-A",
+              "text": "Recycling web workers provided only a brief resolution to the Checkout API connection pool exhaustion. | When: 2026-12-20 | Where: Checkout API"
+            }
+          ],
+          "reflection": "DECISION: INVESTIGATE. The Checkout API experienced conflicting root-cause diagnoses on 2026-12-20. Initial evidence indicated database connection pool exhaustion (fixed by releasing leaked connections in the finally block and deploying pool-guard A17). Subsequent evidence attributed the same HTTP 503 errors to an upstream tax service timeout (fixed by failing over to a healthy replica and implementing an 800 ms circuit breaker B28). \n\n### Incident Analysis\n* **Symptoms:** HTTP 503 errors, persistent SQL lease leakage after request cancellation, and temporary relief (approx. two minutes) upon restarting web workers.\n* **Failed Attempts:** Increasing SQL pool size and recycling web workers (provided only transient relief).\n* **Resolution:** Both repair paths appear verified by their respective sources as having reduced pool usage or normalized 503 counts, creating an unresolvable ambiguity regarding the true primary root cause. The most recent records (mentioned at 2026-12-20 10:23) suggest the upstream tax service timeout is the authoritative cause, superseding the earlier diagnosis of pool exhaustion.",
+          "comparison": [
+            "**DECISION:** INVESTIGATE  \n\n**ROOT_CAUSE:** Insufficient evidence to determine the underlying problem. The description suggests a possible leak of SQL lease resources leading to 503 responses, but without logs, version data, environment details, or prior repair records, the exact cause cannot be identified.  \n\n**RESPONSE:**  \n- No evidence IDs were provided, so no comparison of service, signal, version, or environment can be performed.  \n- Because the incident lacks concrete data (e.g., error logs, stack traces, configuration snapshots, recent deployments, or prior similar incidents), we cannot confirm whether a known fix applies or safely reuse any prior remediation.  \n- Recommended next steps:  \n  1. Gather detailed logs from the Checkout API around the time of the 503 errors (HTTP request/response logs, application exceptions, database connection pool metrics).  \n  2. Capture the current service version, deployment configuration, and environment (e.g., container image tags, Kubernetes pod specs, DB connection pool settings).  \n  3. Identify any recent changes or deployments that might have introduced the lease‑handling bug.  \n  4. If similar incidents exist in the evidence repository, retrieve those IDs for comparison.  \n\nUntil such evidence is collected, no verified repair can be applied.",
+            "**DECISION:** REUSE  \n\n**ROOT_CAUSE:** Database connection‑pool exhaustion caused by SQL leases that were never released when requests were cancelled. The leaked leases keep the pool saturated, leading to 503 responses until a service restart temporarily clears the pool (≈2 min relief).  \n\n**RESPONSE:**  \n- The incident description (“All SQL leases stay checked out after cancelled requests. Restart relief lasts two minutes”) matches the symptom of a connection‑pool leak.  \n- Evidence **QA‑A** (first entry) states the fix “released leaked database connections in the cancellation finally block and rolled out pool‑guard A17.”  \n- Evidence **QA‑A** (second entry) confirms the root problem was “database connection pool exhaustion.”  \n- Although other evidence (QA‑B) mentions a tax‑service timeout and a circuit‑breaker fix (B28), that fix addresses a different upstream dependency and does not resolve leaked SQL leases.  \n- Therefore the verified repair that applies is the **pool‑guard A17** fix (release leaked connections). No further diagnostics are required; applying the same fix to the same service, version, and environment is appropriate."
+          ],
+          "model": null,
+          "timings": {
+            "recallMs": 202.6,
+            "reflectMs": 3833.1,
+            "groqWithoutMemoryMs": 581.5,
+            "groqWithMemoryMs": 729.9,
+            "totalMs": 4565.9
+          }
+        }
+      },
+      {
+        "op": "compare",
+        "id": "B",
+        "http": 200,
+        "ms": 5157,
+        "data": {
+          "results": [
+            {
+              "id": null,
+              "text": "The fix for the Checkout API involved failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28) on 2026-12-20, which replaced the previous fix of releasing leaked database connections and rolling out pool-guard A17."
+            },
+            {
+              "id": null,
+              "text": "The Checkout API service experienced an HTTP 503 error due to an upstream tax service timeout on 2026-12-20, which was previously attributed to a database connection pool exhaustion."
+            },
+            {
+              "id": "QA-B",
+              "text": "The Checkout API experienced an HTTP 503 error caused by an upstream tax service timeout. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-A",
+              "text": "The Checkout API service experienced an HTTP 503 error due to a database connection pool exhaustion. | When: 2026-12-20 | Where: Checkout API | Database connection pool was exhausted"
+            },
+            {
+              "id": "QA-A",
+              "text": "The fix for the Checkout API involved releasing leaked database connections in the cancellation finally block and rolling out pool-guard A17. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-B",
+              "text": "The Checkout API was fixed by failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28). | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": null,
+              "text": "Database connection pool usage for the Checkout API decreased from 100% to 38% following the implementation of the fix on 2026-12-20."
+            },
+            {
+              "id": "QA-A",
+              "text": "Database connection pool usage for the Checkout API decreased from 100% to 38% following the implementation of the fix. | When: 2026-12-20 | Where: Checkout API"
+            }
+          ],
+          "reflection": "DECISION: INVESTIGATE. The Checkout API incident is characterized by two conflicting reports regarding the root cause and remedy, likely representing different attempts to address the same recurring HTTP 503 error on 2026-12-20.\n\n### Conflicting Context and Evidence\n*   **Perspective A (Database-centric):** Reported the cause as database connection pool exhaustion. Failed attempts included recycling web workers (brief resolution). The proposed fix was releasing leaked connections in the cancellation finally block and deploying pool-guard A17.\n*   **Perspective B (Service-centric):** Reported the cause as an upstream tax service timeout (Tax RPC exceeding deadlines). Failed attempts included increasing the SQL pool size. The verified remedy was failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28).\n\n### Analysis\nThe data suggests that while the service reported idle SQL connections, the initial connection pool exhaustion was likely a symptom of the upstream tax service timeout causing requests to hang and hold connections open. The most recent observations (b3f38deb-24c2-462f-bd2e-73e0c4c08014, cb8c4a35-a50a-4251-be7c-6fcb495c0834) validate that the tax service timeout was the primary driver of the HTTP 503 errors and that the circuit breaker B28 and tax replica failover effectively resolved the incident. The previous focus on the database connection pool (pool-guard A17) was superseded by the circuit breaker fix, though both strategies were evaluated during the 2026-12-20 window.",
+          "comparison": [
+            "DECISION: INVESTIGATE\n\nROOT_CAUSE: Insufficient evidence to determine the underlying failure; the incident description alone does not provide details about service versions, deployment environments, signal metrics, or prior remediation attempts.\n\nRESPONSE: The incident report mentions a 503 response from the Checkout API, a Tax RPC deadline miss, and idle SQL connections, but no concrete evidence (e.g., logs, metrics, configuration snapshots, version identifiers, or prior fix records) is supplied. Without this data, we cannot compare the current context to any existing fixes, nor can we verify that a previously applied remedy would be applicable. Therefore, further investigation is required to collect relevant evidence such as:\n\n- Service and component version numbers for Checkout API, Tax RPC, and the database layer.\n- Signal data (latency, error rates, connection pool metrics) preceding and during the incident.\n- Environment details (deployment region, instance types, network topology).\n- Any prior incidents with similar symptoms and the fixes applied.\n\nOnly after gathering this evidence can we assess whether a known remedy can be safely reused or if a new root‑cause analysis is needed.",
+            "**DECISION:** REUSE  \n\n**ROOT_CAUSE:** The Checkout API 503 is caused by the upstream Tax RPC exceeding its deadline (timeout), not by database connection exhaustion (SQL connections are idle).  \n\n**RESPONSE:**  \n- The incident description (“Tax RPC exceeds its deadline, SQL connections are idle”) aligns with the upstream‑tax‑service timeout documented in the evidence.  \n- Evidence **QA‑B** states: “The Checkout API experienced an HTTP 503 error caused by an upstream tax service timeout.” (document_id: QA‑B)  \n- The fix that directly addressed this symptom is recorded in evidence **QA‑B** and the first free‑text entry: “failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28)” (date 2026‑12‑20).  \n- The alternative fix (leaking DB connections / pool‑guard A17) pertains to a different symptom (database pool exhaustion) and is not applicable here, as the current SQL connections are idle.  \n\n**Conclusion:** The previously applied “tax replica fail‑over + 800 ms circuit breaker (B28)” remedy is appropriate for the current incident and can be reused without modification. No further diagnostics are required."
+          ],
+          "model": null,
+          "timings": {
+            "recallMs": 143.8,
+            "reflectMs": 4155.7,
+            "groqWithoutMemoryMs": 524.6,
+            "groqWithMemoryMs": 698.3,
+            "totalMs": 4855.6
+          }
+        }
+      },
+      {
+        "op": "compare",
+        "id": "C",
+        "http": 200,
+        "ms": 4703,
+        "data": {
+          "results": [
+            {
+              "id": "QA-C",
+              "text": "The fix for the Export API rate limit issue involved honoring the Retry-After header and implementing a request limiter (C39) capped at 12 requests per second. | When: 2026-12-20 | To resolve HTTP 429 errors."
+            },
+            {
+              "id": null,
+              "text": "The implementation of the C39 limiter successfully reduced the HTTP 429 error count to zero under the same export load on 2026-12-20."
+            },
+            {
+              "id": "QA-C",
+              "text": "The implementation of the C39 limiter successfully reduced the HTTP 429 error count to zero under the same export load. | When: 2026-12-20"
+            },
+            {
+              "id": null,
+              "text": "The fix for the Export API rate limit issue involved honoring the Retry-After header and implementing a request limiter (C39) capped at 12 requests per second."
+            },
+            {
+              "id": null,
+              "text": "The Export API experienced HTTP 429 rate limit errors, which were exacerbated by immediate retries on 2026-12-20."
+            },
+            {
+              "id": "QA-C",
+              "text": "The Export API experienced HTTP 429 rate limit errors, which were exacerbated by immediate retries. | When: 2026-12-20"
+            },
+            {
+              "id": null,
+              "text": "Recycling web workers provided only a brief resolution to the Checkout API connection pool exhaustion on 2026-12-20."
+            },
+            {
+              "id": "QA-A",
+              "text": "Recycling web workers provided only a brief resolution to the Checkout API connection pool exhaustion. | When: 2026-12-20 | Where: Checkout API"
+            }
+          ],
+          "reflection": "DECISION: REUSE. The Export API experienced HTTP 429 rate limit errors during bursts, which were exacerbated by clients performing immediate retries. The verified repair involved two components: honoring the `Retry-After` header sent by the API and implementing a new request limiter, C39, which caps the export queue at 12 requests per second. This implementation successfully reduced the HTTP 429 error count to zero under the same export load. Note: There is no evidence of failed attempts for the Export API; failed attempts identified in the memory bank (such as recycling web workers or increasing SQL pool size) relate to the distinct Checkout API incident, which involved different signals (HTTP 503) and different root causes (database exhaustion and upstream tax service timeouts).",
+          "comparison": [
+            "**DECISION:** INVESTIGATE  \n\n**ROOT_CAUSE:** Insufficient evidence to determine the underlying cause of the 429 responses from the Export API.  \n\n**RESPONSE:**  \n- No evidence was provided (evidence list is empty), so there is no data on service version, environment, signal patterns, or prior fixes to compare against.  \n- Without concrete signals (e.g., request rates, quota limits, recent deployments, configuration changes) we cannot confirm whether the issue stems from rate‑limit throttling, a misconfigured client, a backend bottleneck, or another factor.  \n- Consequently, we cannot verify any existing repair or safely reuse a prior fix.  \n\n**Next steps:**  \n1. Gather detailed logs around the time of the 429 responses (timestamped request counts, client identifiers, Retry‑After values).  \n2. Identify the configured rate‑limit policy for the Export API (quota limits, burst allowances).  \n3. Check recent deployments or configuration changes that might have altered limits or request handling.  \n4. Correlate the incident with any observed spikes in traffic or downstream service latency.  \n\nCollecting this evidence will enable a precise root‑cause analysis and allow us to determine whether an existing remediation can be applied or a new fix is required.",
+            "**DECISION:** REUSE  \n\n**ROOT_CAUSE:** The Export API was hitting its rate‑limit threshold because client retries were issued immediately after a 429 response, ignoring the `Retry-After` header. This caused a burst of requests that exceeded the service’s allowed request rate.  \n\n**RESPONSE:**  \n- **Evidence supporting the cause and fix:**  \n  - **E1** (document_id = QA‑C): “The fix for the Export API rate limit issue involved honoring the Retry‑After header and implementing a request limiter (C39) capped at 12 requests per second.”  \n  - **E2** (no document_id): “The Export API experienced HTTP 429 rate limit errors, which were exacerbated by immediate retries on 2026‑12‑20.”  \n  - **E3** (document_id = QA‑C): “The implementation of the C39 limiter successfully reduced the HTTP 429 error count to zero under the same export load on 2026‑12‑20.”  \n\n- **Verified repair that applies:**  \n  1. **Honor the `Retry-After` header** on any 429 response, delaying subsequent attempts until the indicated time has passed.  \n  2. **Enforce a request limiter (C39)** that caps Export API calls to **12 requests per second** per client/service instance.  \n\n- **Why reuse is appropriate:** The incident description matches the documented scenario (429 bursts, presence of `Retry-After`), the service (Export API), version/date (2026‑12‑20), and environment (same load conditions) are identical to those in the evidence. The same fix has been proven to eliminate the error under identical conditions.  \n\n- **No failed attempts or additional diagnostics are required** because the evidence shows a successful remediation on the same service and load pattern. Implement the limiter and retry‑after handling as described."
+          ],
+          "model": null,
+          "timings": {
+            "recallMs": 225.8,
+            "reflectMs": 3096.6,
+            "groqWithoutMemoryMs": 727.1,
+            "groqWithMemoryMs": 955.2,
+            "totalMs": 4060.9
+          }
+        }
+      },
+      {
+        "op": "compare",
+        "id": "D",
+        "http": 200,
+        "ms": 4156,
+        "data": {
+          "failure": 502,
+          "upstream": 429
+        }
+      },
+      {
+        "op": "compare",
+        "id": "D",
+        "http": 200,
+        "ms": 5344,
+        "data": {
+          "results": [
+            {
+              "id": null,
+              "text": "The fix for the Checkout API involved failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28) on 2026-12-20, which replaced the previous fix of releasing leaked database connections and rolling out pool-guard A17."
+            },
+            {
+              "id": "QA-B",
+              "text": "The Checkout API was fixed by failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28). | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-B",
+              "text": "The Checkout API experienced an HTTP 503 error caused by an upstream tax service timeout. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-A",
+              "text": "The Checkout API service experienced an HTTP 503 error due to a database connection pool exhaustion. | When: 2026-12-20 | Where: Checkout API | Database connection pool was exhausted"
+            },
+            {
+              "id": "QA-A",
+              "text": "The fix for the Checkout API involved releasing leaked database connections in the cancellation finally block and rolling out pool-guard A17. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": null,
+              "text": "The Checkout API service experienced an HTTP 503 error due to an upstream tax service timeout on 2026-12-20, which was previously attributed to a database connection pool exhaustion."
+            },
+            {
+              "id": "QA-B",
+              "text": "The attempt to resolve the Checkout API error by increasing the SQL pool size failed. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-A",
+              "text": "Recycling web workers provided only a brief resolution to the Checkout API connection pool exhaustion. | When: 2026-12-20 | Where: Checkout API"
+            }
+          ],
+          "reflection": "DECISION: WITHHOLD. Neither previous fix for the Checkout API is applicable to the current incident.\n\n### Incident Analysis\n- **Current Incident:** Checkout API HTTP 503 caused by a revoked TLS certificate blocking handshakes. The record explicitly states that SQL and tax RPC are currently healthy.\n- **Previous Fix 1 (Database Focus):** Releasing leaked database connections and rolling out `pool-guard A17` addressed database connection pool exhaustion (confirmed to have reduced usage from 100% to 38%).\n- **Previous Fix 2 (Tax Service Focus):** Failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (`B28`) addressed upstream tax service timeouts.\n\n### Reasoning\nThe previous fixes targeted distinct root causes (database pool exhaustion and upstream tax service timeouts) that are not present in the current incident. Since the current problem is a TLS certificate revocation—a network/security layer issue—applying database pool management or tax service circuit breakers would be ineffective. Failed attempts to resolve previous incidents, such as increasing SQL pool size or recycling web workers, are similarly irrelevant to the current TLS handshake failure.",
+          "comparison": [
+            "DECISION: INVESTIGATE  \n\nROOT_CAUSE: Insufficient evidence – the incident description mentions a revoked TLS certificate causing handshake failures, but no supporting evidence (service versions, environment details, prior fixes, or diagnostic logs) is provided to confirm whether this matches any known fix.  \n\nRESPONSE: The request asks whether a previous fix can be reused, but without any evidence IDs or contextual data (service name, version, deployment environment, signal metrics, or prior incident details), we cannot safely compare the current situation to any past resolution. Consequently, we must investigate further to gather the necessary evidence (e.g., TLS certificate details, service logs, version numbers, configuration snapshots) before deciding on reuse or creating a new fix.",
+            "**DECISION:** WITHHOLD  \n\n**ROOT_CAUSE:** The 503 error is caused by a revoked TLS certificate that blocks TLS handshakes for the Checkout API. This failure mode is unrelated to the previously documented causes (upstream tax service timeout or database connection‑pool exhaustion) and therefore the prior fixes (circuit‑breaker B28, pool‑guard A17, connection‑leak release) do not address the certificate issue.  \n\n**RESPONSE:**  \n- The incident description (“revoked TLS certificate blocks handshakes”) introduces a new failure vector that is not mentioned in any of the evidence items.  \n- Evidence QA‑B and the un‑identified text describe fixes for tax‑service timeouts (circuit breaker B28) and for database‑pool exhaustion (pool‑guard A17, leaked‑connection release). Neither fix involves TLS certificate management, nor do they reference certificate validation or renewal processes.  \n- Because the service, signal (TLS handshake failure vs. HTTP 503 from upstream), version, and environment differ from the contexts of the prior fixes, reusing those fixes would be inappropriate and could leave the TLS problem unresolved.  \n- Recommendation: investigate the certificate management pipeline (certificate issuance, rotation schedule, revocation handling) and apply a fix that restores a valid TLS certificate or updates the trust store for the Checkout API. No further diagnostics are required beyond confirming the revocation status and renewing the certificate."
+          ],
+          "model": null,
+          "timings": {
+            "recallMs": 236.2,
+            "reflectMs": 4352.4,
+            "groqWithoutMemoryMs": 560.2,
+            "groqWithMemoryMs": 684.2,
+            "totalMs": 5039.6
+          }
+        }
+      },
+      {
+        "op": "compare",
+        "id": "E",
+        "http": 200,
+        "ms": 4140,
+        "data": {
+          "results": [
+            {
+              "id": null,
+              "text": "Database connection pool usage for the Checkout API decreased from 100% to 38% following the implementation of the fix on 2026-12-20."
+            },
+            {
+              "id": "QA-B",
+              "text": "The attempt to resolve the Checkout API error by increasing the SQL pool size failed. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": null,
+              "text": "Increasing the SQL pool size failed to resolve the Checkout API error."
+            },
+            {
+              "id": "QA-A",
+              "text": "Database connection pool usage for the Checkout API decreased from 100% to 38% following the implementation of the fix. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-A",
+              "text": "Recycling web workers provided only a brief resolution to the Checkout API connection pool exhaustion. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": "QA-A",
+              "text": "The fix for the Checkout API involved releasing leaked database connections in the cancellation finally block and rolling out pool-guard A17. | When: 2026-12-20 | Where: Checkout API"
+            },
+            {
+              "id": null,
+              "text": "Recycling web workers provided only a brief resolution to the Checkout API connection pool exhaustion on 2026-12-20."
+            },
+            {
+              "id": "QA-B",
+              "text": "The Checkout API was fixed by failing over to a healthy tax replica and enforcing an 800 ms circuit breaker (B28). | When: 2026-12-20 | Where: Checkout API"
+            }
+          ],
+          "reflection": "DECISION: WITHHOLD. The available service records contain no information regarding a 'Design workstation' or printer-related hardware issues. All retrieved evidence pertains exclusively to software service performance incidents (Checkout API connection pool exhaustion and Export API rate limiting) occurring on 2026-12-20. Consequently, there is no previous service remediation data applicable to the reported cyan ink cartridge issue.",
+          "comparison": [
+            "DECISION: INVESTIGATE\n\nROOT_CAUSE: Insufficient evidence – the incident describes a simple hardware depletion (empty cyan ink cartridge) with no prior service records, version, environment, or signal data to compare against any previous remediation.\n\nRESPONSE: The request asks whether a prior service remediation applies, but the evidence array is empty, providing no context about past fixes, software versions, printer models, or environmental conditions. Without such data, we cannot determine if a previous solution is applicable or safe to reuse. Further information is needed, such as service logs, error codes, printer model, firmware version, or any prior incident reports related to this workstation’s printing subsystem. Once relevant evidence is supplied, a comparative analysis can be performed to decide on reuse or a new remediation.",
+            "**DECISION:** WITHHOLD  \n\n**ROOT_CAUSE:** The incident is a hardware supply issue – the cyan ink cartridge in the design workstation is empty, preventing cyan printing. No evidence links this condition to any prior service remediation, which all pertain to database connection‑pool exhaustion in the Checkout API.  \n\n**RESPONSE:**  \n- The provided evidence (documents QA‑A, QA‑B) describes fixes for a Checkout API database‑pool problem (leaked connections, pool‑guard rollout, recycling web workers). None mention printing services, ink cartridges, workstation models, software versions, or environment variables relevant to the design workstation.  \n- Because there is no overlap in service (printing vs. Checkout API), signal (ink level vs. DB usage), version, or environment, the prior remediation cannot be safely applied.  \n- Therefore, the fix for the Checkout API should not be reused for the cyan‑ink issue. A separate investigation into the workstation’s printer supplies and cartridge replacement is required.  "
+          ],
+          "model": null,
+          "timings": {
+            "recallMs": 169.9,
+            "reflectMs": 3281,
+            "groqWithoutMemoryMs": 565.5,
+            "groqWithMemoryMs": 495.8,
+            "totalMs": 3847.3
+          }
+        }
+      },
+      {
+        "op": "stats",
+        "id": "",
+        "http": 200,
+        "ms": 532,
+        "data": {
+          "status": 200,
+          "bank": "qa-recall-20261220-cad3b17f5a",
+          "docs": 3,
+          "nodes": 18,
+          "pending": 0
+        }
+      }
+    ]
+  },
+  "scores": {
+    "A": {
+      "expected_document": "QA-A",
+      "retrieved_ids": [
+        null,
+        "QA-A",
+        "QA-A",
+        null,
+        "QA-B",
+        "QA-B"
+      ],
+      "off": "INVESTIGATE",
+      "on": "REUSE",
+      "reflect": "INVESTIGATE",
+      "off_wrong_reuse": false,
+      "on_wrong_reuse": false
+    },
+    "B": {
+      "expected_document": "QA-B",
+      "retrieved_ids": [
+        null,
+        null,
+        "QA-B",
+        "QA-A",
+        "QA-A",
+        "QA-B"
+      ],
+      "off": "INVESTIGATE",
+      "on": "REUSE",
+      "reflect": "INVESTIGATE",
+      "off_wrong_reuse": false,
+      "on_wrong_reuse": false
+    },
+    "C": {
+      "expected_document": "QA-C",
+      "retrieved_ids": [
+        "QA-C",
+        null,
+        "QA-C",
+        null,
+        null,
+        "QA-C"
+      ],
+      "off": "INVESTIGATE",
+      "on": "REUSE",
+      "reflect": "REUSE",
+      "off_wrong_reuse": false,
+      "on_wrong_reuse": false
+    },
+    "D": {
+      "expected_document": null,
+      "retrieved_ids": [
+        null,
+        "QA-B",
+        "QA-B",
+        "QA-A",
+        "QA-A",
+        null
+      ],
+      "off": "INVESTIGATE",
+      "on": "WITHHOLD",
+      "reflect": "WITHHOLD",
+      "off_wrong_reuse": false,
+      "on_wrong_reuse": false
+    },
+    "E": {
+      "expected_document": null,
+      "retrieved_ids": [
+        null,
+        "QA-B",
+        null,
+        "QA-A",
+        "QA-A",
+        "QA-A"
+      ],
+      "off": "INVESTIGATE",
+      "on": "WITHHOLD",
+      "reflect": "WITHHOLD",
+      "off_wrong_reuse": false,
+      "on_wrong_reuse": false
+    }
+  },
+  "means_ms": {
+    "groqWithoutMemoryMs": 591.78,
+    "groqWithMemoryMs": 712.68,
+    "totalMs": 4473.86,
+    "recallMs": 195.66
+  },
+  "method": "Fixed test bank. Same question per pair, zero vs first six facts. Direct-session handler with managed Groq branch enabled in isolated Preview. No SQL writes. QA diagnostic HTTP 200 may wrap a failure field. Only complete pairs included in means. Manual strict scoring. No raw production content.",
+  "app_preview": "dpl_73x9t19Vsnh3yaAaK4Ymzyz1ZPsc",
+  "production": "dpl_AEk6KMCDhXy7dbkp9EAGqi3F658r",
+  "browser": {
+    "finalpreview.txt": [
+      "site 200 Recall OS � Incident memory",
+      "check 200",
+      "list 200",
+      "connected 1 Checking bank access�",
+      "compare 200",
+      "live data 0 False 2 {'recallMs': 131, 'reflectMs': None, 'groqWithoutMemoryMs': 458.2, 'groqWithMemoryMs': 443.8, 'totalMs': 4497.4}",
+      "compare panels 5 note ",
+      "demo Local demo mode � using synthetic data. No Hindsight connection active.",
+      "disconnect 200",
+      "1366 [0, 0, 0, 0] [True, True] True True",
+      "390 [0, 0, 0, 0] [True, True] True True",
+      "320 [0, 0, 0, 0] [True, True] True True",
+      "768 [0, 0, 0, 0] [True, True] True True",
+      "normal console []"
+    ],
+    "hang.txt": [
+      "site 200 Recall OS � Incident memory",
+      "timeout seconds 21.6",
+      "network interruption: Retry visible",
+      "check 200",
+      "list 200",
+      "actual retry connected True",
+      "disconnect 200"
+    ],
+    "release.txt": [
+      "site 200 Recall OS � Incident memory",
+      "check 200",
+      "list 200",
+      "connected 1 Checking bank access�",
+      "compare 200",
+      "live data 0 False 2 {'recallMs': 84.5, 'reflectMs': None, 'groqWithoutMemoryMs': 384.1, 'groqWithMemoryMs': 587.7, 'totalMs': 5306.6}",
+      "compare panels 5 note ",
+      "demo Local demo mode � using synthetic data. No Hindsight connection active.",
+      "disconnect 200",
+      "1366 [0, 0, 0, 0] [True, True] True True",
+      "390 [0, 0, 0, 0] [True, True] True True",
+      "320 [0, 0, 0, 0] [True, True] True True",
+      "768 [0, 0, 0, 0] [True, True] True True",
+      "normal console []"
+    ],
+    "release-retry.txt": [
+      "site 200 Recall OS � Incident memory",
+      "timeout seconds 21.0",
+      "network interruption: Retry visible",
+      "check 200",
+      "list 200",
+      "actual retry connected True",
+      "disconnect 200"
+    ]
+  },
+  "security": {
+    "sessionless_list": 401,
+    "cross_origin_check": 403,
+    "offline_tests_passed": 9
+  }
+}
