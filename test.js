@@ -194,3 +194,49 @@ test('GPT-OSS comparison reserves a bounded answer budget for both arms',async()
   }
  } finally { process.env.GROQ_MODEL=previous }
 })
+test('Supabase limited mode survives a Hindsight outage and cannot retain or compare',async()=>{
+ const original=process.env.HINDSIGHT_KEY
+ delete process.env.HINDSIGHT_KEY
+ try{
+  const session=await invoke({action:'check',source:'supabase',history:true})
+  assert.equal(session.status,200)
+  const cookie=session.headers['set-cookie'].split(';')[0]
+  assert.equal(handler._validSession(cookie,process.env.DEMO_TOKEN),false)
+  assert.equal((await invoke({action:'list'},{cookie})).status,200)
+  assert.equal((await invoke({action:'retain',item},{cookie})).status,503)
+  process.env.HINDSIGHT_KEY=original
+  for(const action of ['retain','compare'])assert.equal((await invoke({action,item,query:'test'},{cookie})).status,401)
+  assert.ok(calls.every(c=>c.url.includes('db.invalid')))
+ }finally{process.env.HINDSIGHT_KEY=original}
+})
+test('reuse a signed session and cache only scoped metadata',async()=>{
+ const cookie=await connect()
+ calls.length=0
+ const result=await invoke({action:'check',history:true},{cookie})
+ assert.equal(result.status,200)
+ assert.deepEqual(result.body.rows,[])
+ assert.equal(result.headers['set-cookie'],undefined)
+ assert.equal(calls.length,1)
+ assert.ok(calls[0].url.includes('db.invalid'))
+})
+test('context rejects outdated versions, contradictions and preserves negative memory',()=>{
+ const first={...item,version:'v3.0.0'}
+ const second={...first,id:'X2',fix:'Replace dependency'}
+ function gate(list,version){
+  const results=list.map(r=>({document_id:r.id,chunk_id:r.id}))
+  return handler._contextEvidence('Service: Checkout. Error: HTTP 503. Signal: Pool saturated. Environment: staging. Version: '+version+'. Symptoms: queued',{results,chunks:Object.fromEntries(list.map(r=>[r.id,{text:JSON.stringify(r)}]))},results)
+ }
+ assert.equal(gate([first],'v4.0.0').hold,'incompatible version')
+ assert.equal(gate([first,second],'v3.1.0').hold,'conflicting resolutions')
+ assert.equal(gate([first],'v3.0.1').evidence[0].failed,item.failed)
+})
+test('empty memory skips Reflect and duplicate Groq generation',async()=>{
+ const cookie=await connect()
+ calls.length=0
+ global.fetch=(url,opts)=>String(url).endsWith('/recall')?response({results:[]}):providerFetch(url,opts)
+ const result=await invoke({action:'compare',query:'absent'},{cookie})
+ assert.equal(result.status,200)
+ assert.equal(result.body.timings.shared,true)
+ assert.equal(calls.filter(c=>c.url.includes('groq.com')).length,1)
+ assert.ok(!calls.some(c=>c.url.endsWith('/reflect')))
+})

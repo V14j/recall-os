@@ -4,5 +4,12 @@
 *.sql
 *.py
 test.js
-server.js
 check-*.png
+dist/
+screenshots/
+*.png
+*.cmd
+*.url
+*.md
+evaluation/
+server.js

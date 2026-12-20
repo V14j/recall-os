@@ -141,8 +141,9 @@ body:is(.p1,.p3) main{padding-top:92px}
   <button onclick=attemptConnect()>Retry Connection</button>
 </div>
 <details id=advanced><summary>Server setup with optional Supabase</summary>
-<p>Use this only if your server already has the provider credentials configured.</p>
-<input id=token type=password autocomplete=off placeholder="Server demo token"><button onclick="login()">Check server</button></details>
+<p>Limited history only. Read verified incidents from Supabase without Hindsight learning, Reflect or new saves.</p>
+<button id=database onclick="attemptConnect(true)">Open Supabase history</button>
+</details>
 <button onclick="offline()" id=leave>Use local demo</button>
 </dialog>
 
@@ -153,55 +154,89 @@ function loadRecords(){try{const data=JSON.parse(localStorage.getItem('recall-v1
 let page=0,key='',records=loadRecords(),current=sample,signal=signals[0],service=sample.service,selected=0,busy=false
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const isLocal=['localhost','127.0.0.1'].includes(location.hostname)
+let comparisonRun=0,comparisonAbort,connecting
+const limited=()=>key==='database'
+const providerName=()=>limited()?'Supabase · read only':key?'Hindsight connected':'Connect Hindsight'
+function stopComparison(){
+ comparisonRun++
+ comparisonAbort?.abort()
+ comparisonAbort=null
+}
 let connectedBank='',ledger=false,connectionRun=0
-async function requestMemory(body,auth){
+async function requestMemory(body,auth,onDelta){
  if(location.protocol==='file:')throw Error('Open the running app at http://127.0.0.1:3000/ to connect.')
- const signal=['check','list'].includes(body.action)?AbortSignal.timeout(20000):undefined
- const r=await fetch('/api/memory',{method:'POST',signal,headers:{'Content-Type':'application/json',...(isLocal&&auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)})
+ const timeout=AbortSignal.timeout(['check','list'].includes(body.action)?20000:95000)
+ const signal=onDelta?AbortSignal.any([timeout,comparisonAbort.signal]):timeout
+ const r=await fetch('/api/memory',{method:'POST',signal,headers:{...(onDelta?{Accept:'application/x-ndjson'}:{}),'Content-Type':'application/json',...(isLocal&&auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)})
+ if(r.ok&&r.headers.get('content-type')?.includes('ndjson')){
+  const reader=r.body.pipeThrough(new TextDecoderStream()).getReader()
+  let pending=''
+  while(true){
+   const {done,value}=await reader.read()
+   if(done)break
+   pending+=value
+   const lines=pending.split('\n');pending=lines.pop()
+   for(const line of lines){
+    const event=JSON.parse(line)
+    if(event.type==='error')throw Error(event.message)
+    if(event.type==='delta')onDelta(event.arm,event.text)
+    if(event.type==='complete')return event.data
+   }
+  }
+  throw Error('Comparison interrupted. Retry the request.')
+ }
  const data=await r.json()
  if(!r.ok){
- if([401,403].includes(r.status)&&auth===key&&key){key='';connectedBank='';ledger=false;records=loadRecords();mode.textContent='Local rules · synthetic data';go(page)}
+ if(!signal.aborted&&[401,403].includes(r.status)&&auth===key&&key){key='';connectedBank='';ledger=false;records=loadRecords();mode.textContent='Local rules · synthetic data';go(page)}
  throw Error(data.error||'Unable to reach Hindsight.')
  }
  return data
 }
 function api(body){return requestMemory(body,key)}
 function setup(){
+ if(comparisonAbort){result.replaceChildren();note.textContent=''}
+ stopComparison()
+ document.querySelectorAll('#view input,#view select,#view button[onclick*=compare]').forEach(x=>x.disabled=false)
  feedback.textContent=''
  bankForm.hidden=!isLocal||!!key
- advanced.hidden=true
- connectTitle.textContent=key?'Hindsight connected':'Connect Hindsight'
- connectionInfo.textContent=key?'Connected to '+connectedBank+'.':isLocal?'Use a local Hindsight session or continue in local demo.':'Checking bank access…'
+ advanced.hidden=isLocal||limited()
+ advanced.open=false
+ connectTitle.textContent=providerName()
+ connectionInfo.textContent=limited()?'Limited Supabase history. Hindsight is disconnected.':key?'Connected to '+connectedBank+'.':isLocal?'Use a local Hindsight session or continue in local demo.':'Checking bank access…'
  retryContainer.style.display='none'
  leave.textContent=key?'Disconnect and use local demo':'Continue in local demo'
  connect.showModal()
  if(!isLocal&&!key)attemptConnect()
+ if(limited())retryContainer.style.display='block'
 }
-async function attemptConnect(){
- if(isLocal||key||!connect.open)return
+async function attemptConnect(databaseOnly=false){
+ if(isLocal||(!databaseOnly&&key&&!limited())||!connect.open||connecting===databaseOnly)return
+ connecting=databaseOnly
  const run=++connectionRun
  retryContainer.style.display='none'
  connectionInfo.textContent='Checking bank access…'
  try{
-  const info=await requestMemory({action:'check'})
+  connectionInfo.textContent=databaseOnly?'Opening Supabase history…':'Checking bank access…'
+  const info=await requestMemory({action:'check',source:databaseOnly?'supabase':'hindsight',history:true})
   if(run!==connectionRun||!connect.open)return
-  if(!info.bank||info.ledger!==true)throw Error('Bank access could not be confirmed.')
-  const rows=await requestMemory({action:'list'})
+  if((!databaseOnly&&!info.bank)||info.ledger!==true)throw Error('Bank access could not be confirmed.')
+  const rows=info.rows??await requestMemory({action:'list'})
   if(run!==connectionRun||!connect.open)return
   if(!Array.isArray(rows))throw Error('Ledger verification failed.')
-  key='managed';ledger=true;connectedBank=info.bank
+  key=databaseOnly?'database':'managed';ledger=true;connectedBank=info.bank||''
   records=rows;selected=0;current=sample;service=sample.service;signal=sample.signal
-  mode.textContent='Hindsight · '+connectedBank
-  connect.close();go(1)
+  mode.textContent=limited()?'Supabase · read only':'Hindsight · '+connectedBank
+  connect.close();go(limited()?2:1)
+  if(limited()){note.textContent='Limited history · no Hindsight learning or saves.';openArchive();return}
   note.textContent='Bank verified · '+info.documents+' documents. Review the incident before sending it to Hindsight.'
  }catch(e){
   if(run!==connectionRun||!connect.open)return
-  connectionInfo.textContent='Hindsight connection failed. '+e.message
+  connectionInfo.textContent=(databaseOnly?'Supabase':'Hindsight')+' connection failed. '+e.message
   retryContainer.style.display='block'
- }
+ }finally{if(run===connectionRun)connecting=undefined}
 }
 function clearOptions(){choice.hidden=true;bankOptions.replaceChildren()}
-connect.addEventListener('close',()=>{connectionRun++;cloudKey.value='';token.value='';clearOptions()})
+connect.addEventListener('close',()=>{connectionRun++;connecting=undefined;cloudKey.value='';clearOptions()})
 cloudKey.oninput=()=>{clearOptions();feedback.textContent=''}
 bankOptions.onchange=()=>{bankId.value=bankOptions.value}
 findBanks.onclick=async()=>{
@@ -219,15 +254,13 @@ findBanks.onclick=async()=>{
  }catch(e){feedback.textContent=e.message+' If listing is restricted, enter the exact bank ID manually.'}
  finally{lock(false)}
 }
-async function login(direct=false){
- if(busy)return
- const auth=token.value.trim(),secret=cloudKey.value.trim(),bank=bankId.value.trim()
- token.value=''
- if(!direct&&!auth){feedback.textContent='Enter the server demo token.';return}
+async function login(){
+ if(busy||!isLocal)return
+ const secret=cloudKey.value.trim(),bank=bankId.value.trim()
  lock(true);feedback.textContent='Checking bank access…'
  try{
- const info=direct?await requestMemory({action:'connect',bank,apiKey:secret}):await requestMemory({action:'check'},auth)
- const nextKey=direct?info.session:auth
+ const info=await requestMemory({action:'connect',bank,apiKey:secret})
+ const nextKey=info.session
  if(!nextKey||!info.bank)throw Error('Bank access could not be confirmed.')
  const rows=info.ledger?await requestMemory({action:'list'},nextKey):[]
  key=nextKey;ledger=!!info.ledger;connectedBank=info.bank
@@ -238,7 +271,7 @@ async function login(direct=false){
  }catch(e){feedback.textContent=e.message;note.textContent=e.message}
  finally{lock(false)}
 }
-bankForm.onsubmit=e=>{e.preventDefault();login(true)}
+bankForm.onsubmit=e=>{e.preventDefault();login()}
 connect.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
 async function offline(){
  connectionRun++
@@ -253,19 +286,21 @@ async function offline(){
 function navigation(n){
  const items=['Home','Incidents','Universe','Arena']
  const links=items.map((x,i)=>'<button class="'+(i===n?'active':'')+'" onclick="drawer.close();go('+i+')">'+x+'</button>').join('')
- document.getElementById('top').innerHTML='<button class=brand onclick="go(0)">RECALL OS</button><div class=links>'+links+'</div><button id=provider class="'+(key?'live':'')+'" onclick="setup()">'+(key?'Hindsight connected':'Connect Hindsight')+'</button><button class=menu aria-label="Open menu" onclick="drawer.showModal()">☰</button>'
+ document.getElementById('top').innerHTML='<button class=brand onclick="go(0)">RECALL OS</button><div class=links>'+links+'</div><button id=provider class="'+(key?'live':'')+'" onclick="setup()">'+(providerName())+'</button><button class=menu aria-label="Open menu" onclick="drawer.showModal()">☰</button>'
  drawer.innerHTML='<button onclick="drawer.close()">Close ×</button>'+links
 }
 function timeline(r){return [['01  /  Alert',r.service+' · HTTP 503 · '+r.signal],['02  /  Failed attempt',r.failed],['03  /  Resolution',r.fix],['04  /  Verification',r.proof]].map(([k,v],i)=>'<div class=log><small class="'+(i===1?'bad':i===3?'good':'')+'">'+k+'</small><b>'+esc(v)+'</b></div>').join('')}
 function options(s){return signals.map(x=>'<option '+(x===s?'selected':'')+'>'+x+'</option>').join('')}
 function go(n){
  if(busy)return
+ stopComparison()
  document.body.className='p'+n;const resume=page===1||page===3;page=n;if(resume&&(n===0||n===2))requestAnimationFrame(draw);navigation(n);note.textContent='';scrollTo(0,0)
  tabs.innerHTML=n?names.map((v,i)=>'<button class="'+(n===i?'active':'')+'" onclick="go('+i+')">'+v+'</button>').join(''):''
- if(!n){view.innerHTML="<section id=\"hero\"><div class=\"bar\"><button onclick=\"go(0)\">RECALL OS</button><div class=\"links\"><button onclick=\"go(0)\">Home</button><button onclick=\"go(1)\">Incidents</button><button onclick=\"go(2)\">Universe</button><button onclick=\"go(3)\">Arena</button></div><button class=\"menu\" aria-label=\"Open menu\" onclick=\"drawer.showModal()\">\u2630</button></div><h1><span>Unleash <i>Intelligence</i></span><span>Through <i>Interaction</i></span></h1><div class=\"foot\"><button onclick=\"setup()\" id=\"state\"></button><button class=\"cta\" onclick=\"go(1)\">Explore incident <span style=\"font-family:Arial\">\u2192</span></button></div></section>";document.getElementById("state").textContent=key?'Hindsight connected':'Connect Hindsight'}
- if(n===1)view.innerHTML='<section><div class=stage><small>01 &nbsp; / &nbsp; Incident replay &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Replay the incident.</h2><p>'+esc(current.service)+' is returning HTTP 503. Which response actually restored service?</p></div><div class=split><div class=panel><small>'+esc(current.id)+' / '+(current.id===sample.id?'Synthetic example':'Review required')+'</small>'+timeline(current)+'</div><div class=panel><small>Human review</small><h3>Keep the failed attempt, too.</h3><p>1. Verify the fix and save the outcome.<br>2. Inspect the saved incident in Universe.<br>3. Test the same error with a different cause in Arena.</p><p>'+(key?'Retain sends this record to Hindsight bank <b>'+esc(connectedBank)+'</b>. Use synthetic data only. Retain can use cloud credits.':'Local demo · Saves in this browser only. Connect Hindsight above to store this incident in the cloud.')+'</p><div class=row><button class=cta onclick="retain()">Verify & retain →</button><button onclick="edit()">New / edit</button><button onclick="go(3)">Skip to arena</button></div><div id=editor></div></div></div></section>'
+ if(!n){view.innerHTML="<section id=\"hero\"><div class=\"bar\"><button onclick=\"go(0)\">RECALL OS</button><div class=\"links\"><button onclick=\"go(0)\">Home</button><button onclick=\"go(1)\">Incidents</button><button onclick=\"go(2)\">Universe</button><button onclick=\"go(3)\">Arena</button></div><button class=\"menu\" aria-label=\"Open menu\" onclick=\"drawer.showModal()\">\u2630</button></div><h1><span>Unleash <i>Intelligence</i></span><span>Through <i>Interaction</i></span></h1><div class=\"foot\"><button onclick=\"setup()\" id=\"state\"></button><button class=\"cta\" onclick=\"go(1)\">Explore incident <span style=\"font-family:Arial\">\u2192</span></button></div></section>";document.getElementById("state").textContent=providerName()}
+ if(n===1)view.innerHTML='<section><div class=stage><small>01 &nbsp; / &nbsp; Incident replay &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Replay the incident.</h2><p>'+esc(current.service)+' is returning HTTP 503. Which response actually restored service?</p></div><div class=split><div class=panel><small>'+esc(current.id)+' / '+(current.id===sample.id?'Synthetic example':'Review required')+'</small>'+timeline(current)+'</div><div class=panel><small>Human review</small><h3>Keep the failed attempt, too.</h3><p>1. Verify the fix and save the outcome.<br>2. Inspect the saved incident in Universe.<br>3. Test the same error with a different cause in Arena.</p><p>'+(limited()?'Limited Supabase history · saving disabled.':key?'Retain sends this record to Hindsight bank <b>'+esc(connectedBank)+'</b>. Use synthetic data only. Retain can use cloud credits.':'Local demo · Saves in this browser only. Connect Hindsight above to store this incident in the cloud.')+'</p><div class=row><button class=cta onclick="retain()">Verify & retain →</button><button onclick="edit()">New / edit</button><button onclick="go(3)">Skip to arena</button></div><div id=editor></div></div></div></section>'
  if(n===2)view.innerHTML="<section class=\"cosmos\"><div class=\"bar\"><button class=\"orbit\" onclick=\"go(0)\">\u25d2 &nbsp; RECALL OS</button><div class=\"row\"><button onclick=\"go(1)\">Time machine</button><button onclick=\"go(3)\">Arena</button><button class=\"outline\" onclick=\"setup()\">Connection</button></div></div><div class=\"foot\"><div>02 &nbsp; / &nbsp; MEMORY UNIVERSE<h2>REPLAY YOUR<br>INCIDENT HISTORY.</h2></div><button class=\"arrow\" onclick=\"openArchive()\">Inspect records</button><button class=cta onclick=\"go(3)\">Compare alert →</button></div></section>"+'<section id=archive class=wide><h2>Memory universe</h2><p>'+records.length+' verified records · Select a record to replay it. Only verified incidents are eligible for reuse.</p>'+records.map((r,i)=>'<button class="record '+(i===selected?'active':'')+'" onclick="selectRecord('+i+')">'+esc(r.id)+'</button>').join('')+(records.length?'<div class=panel>'+timeline(records[selected])+'</div><br><button class=cta onclick="go(3)">Compare a new alert →</button>':'<button onclick="go(1)">Review first incident</button>')+'</section>'
- if(n===3)view.innerHTML='<section><div class=stage><small>03 &nbsp; / &nbsp; Intelligence arena &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Same error. Same cause?</h2><p>Compare the original signal, then try an upstream outage. Watch when the previous fix is withheld.</p><p id=contextLine>'+(key?'Compare runs Hindsight Recall and, when facts are found, Reflect. Both may use cloud credits.':'Local demo uses a fixed baseline and service + signal matching. No AI call is made.')+'</p></div><div class="split panel"><label>Service · HTTP 503<input id=svc oninput="result.replaceChildren()" maxlength=300 value="'+esc(service)+'"></label><label>Observed signal<select id=sig onchange="result.replaceChildren()">'+options(signal)+'</select></label><button class=cta onclick="compare()">Compare responses →</button><button onclick="sig.value=signals[1];compare()">Try upstream outage</button></div><div id=result aria-live=polite></div></section>'
+ if(n===3)view.innerHTML='<section><div class=stage><small>03 &nbsp; / &nbsp; Intelligence arena &nbsp; · &nbsp; '+esc(mode.textContent)+'</small><h2>Same error. Same cause?</h2><p>Compare the original signal, then try an upstream outage. Watch when the previous fix is withheld.</p><p id=contextLine>'+(limited()?'Read-only Supabase history. No Hindsight analysis or learning.':key?'Compare runs Hindsight Recall and, when facts are found, Reflect. Both may use cloud credits.':'Local demo uses a fixed baseline and service + signal matching. No AI call is made.')+'</p></div><div class="split panel"><label>Service · HTTP 503<input id=svc oninput="result.replaceChildren()" maxlength=300 value="'+esc(service)+'"></label><label>Observed signal<select id=sig onchange="result.replaceChildren()">'+options(signal)+'</select></label><button class=cta onclick="compare()">Compare responses →</button><button onclick="sig.value=signals[1];compare()">Try upstream outage</button></div><div id=result aria-live=polite></div></section>'
+ if(limited()&&n===1)view.querySelectorAll('button[onclick="retain()"],button[onclick="edit()"]').forEach(x=>x.disabled=true)
 }
 function openArchive(){document.getElementById('archive').scrollIntoView({behavior:motion?'smooth':'instant'})}
 function selectRecord(i){selected=i;go(2);openArchive()}
@@ -275,6 +310,7 @@ function edit(){
 function save(e){e.preventDefault();current={id:'INC-'+Date.now(),...Object.fromEntries(new FormData(e.target))};go(1)}
 function lock(b){busy=b;document.querySelectorAll('button,input,select,textarea').forEach(x=>x.disabled=b)}
 async function retain(){
+ if(limited()||busy)return
  if(Object.values(current).some(x=>!x.trim()))return note.textContent='Fill every field first.'
  lock(true);note.textContent='Retaining incident…'
  try{
@@ -285,20 +321,36 @@ async function retain(){
  }catch(e){note.textContent=e.message}finally{lock(false)}
 }
 async function compare(){
+ if(comparisonAbort)return
+ const run=++comparisonRun
+ comparisonAbort=new AbortController()
  service=svc.value.trim();signal=sig.value
- if(!service){result.innerHTML='';note.textContent='Enter a service.';return}
- lock(true);note.textContent='Checking evidence…';result.innerHTML=''
+ if(!service){comparisonAbort=null;result.innerHTML='';note.textContent='Enter a service.';return}
+ note.textContent='Checking evidence…';result.innerHTML=''
+ const target=result
+ target.parentElement.querySelectorAll('input,select,button').forEach(x=>x.disabled=true)
  try{
  const query=service+' HTTP 503, '+signal
- const response=key?await api({action:'compare',query}):null
- const candidates=records.filter(r=>r.service.toLowerCase()===service.toLowerCase()&&(!key||response.results.some(x=>x.document_id===r.id||x.metadata?.episode===r.id)))
- const matches=candidates.filter(r=>r.signal===signal&&signal!==signals[2])
+ const show=(arm,text)=>{
+  if(run!==comparisonRun||!target.isConnected)return
+  if(!target.children.length){
+   target.innerHTML='<small>Draft · checking evidence · human review required</small><div class=split><div class=panel>Without facts<p></p></div><div class=panel>With recalled facts<p></p></div></div>'
+  }
+  target.querySelectorAll('p')[arm].append(document.createTextNode(text))
+ }
+ const response=key&&!limited()?await requestMemory({action:'compare',query,stream:!isLocal},key,isLocal?null:show):null
+ if(run!==comparisonRun||!target.isConnected)return
+ const candidates=records.filter(r=>r.service.toLowerCase()===service.toLowerCase()&&(!key||limited()||response.results.some(x=>x.document_id===r.id||x.metadata?.episode===r.id)))
+ const matches=candidates.filter(r=>r.signal===signal&&signal!==signals[2]&&!limited())
  const match=matches[0], conflict=new Set(matches.map(r=>r.fix)).size>1
- let message=conflict?'Conflicting resolutions. Request human review.':match?'<small class=good>Matched '+esc(match.id)+'</small><h3>'+esc(match.fix)+'</h3><span class=bad>Failed previously</span> · '+esc(match.failed)+'<p>'+esc(match.proof)+'</p>':candidates.length?'Withheld · The signal differs or is unknown. '+esc(candidates[0].id)+' cannot justify reusing its fix.':'No verified evidence linked to this service. Investigate first.'
- result.innerHTML='<div class=split><div class=panel><small>Without memory · fixed baseline</small><h3>Investigate HTTP 503</h3>Check service health, dependency errors and recent changes.</div><div class=panel><small>With memory · '+(key?'Hindsight + rules':'local rules')+'</small><div>'+message+'</div></div></div><small>Advisory only · Human review required</small>'+(response?'<details open class=panel><summary>Hindsight Recall · '+response.results.length+' facts</summary>'+response.results.map(x=>'<article><small>'+esc(x.document_id||x.metadata?.episode||'Unlinked fact')+'</small><div>'+esc(x.text)+'</div></article>').join('')+'<h3>Hindsight Reflect</h3><div>'+esc(response.reflection||'Skipped because no facts were recalled.')+'</div></details>':'')
- if(response?.comparison)result.innerHTML+='<h3>Same model · evidence comparison</h3><div class=split>'+response.comparison.map((t,i)=>'<div class=panel><small>'+(i?'With recalled facts':'Without facts')+'</small><p>'+esc(t)+'</p></div>').join('')+'</div>'
- note.textContent=''
- }catch(e){note.textContent=e.message}finally{lock(false)}
+ const allowReuse=!response||(!response.warnings?.length&&/^DECISION:\s*REUSE/i.test(response.reflection||'')&&(!response.comparison||/^DECISION:\s*REUSE/i.test(response.comparison[1].replaceAll('*',''))))
+ let message=response?.hold?'Withheld · '+esc(response.hold)+'. Human review required.':limited()?'Supabase history only · '+candidates.length+' service records. Verify context in Universe. No Hindsight learning.':conflict?'Conflicting resolutions. Request human review.':match&&!allowReuse?'Withheld · verify the cause before applying a historical fix. Previous failed attempt: '+esc(match.failed):match?'<small class=good>Matched '+esc(match.id)+'</small><h3>'+esc(match.fix)+'</h3><span class=bad>Failed previously</span> · '+esc(match.failed)+'<p>'+esc(match.proof)+'</p>':candidates.length?'Withheld · The signal differs or is unknown. '+esc(candidates[0].id)+' cannot justify reusing its fix.':'No verified evidence linked to this service. Investigate first.'
+ result.innerHTML='<div class=split><div class=panel><small>Without memory · fixed baseline</small><h3>Investigate HTTP 503</h3>Check service health, dependency errors and recent changes.</div><div class=panel><small>With memory · '+(limited()?'Supabase · limited':key?'Hindsight + rules':'local rules')+'</small><div>'+message+'</div></div></div><small>Advisory only · Human review required</small>'+(response?'<details open class=panel><summary>Hindsight Recall · '+response.results.length+' facts</summary>'+response.results.map(x=>'<article><small>'+esc(x.document_id||x.metadata?.episode||'Unlinked fact')+'</small><div>'+esc(x.text)+'</div></article>').join('')+'<h3>Hindsight Reflect</h3><div>'+esc(response.reflection||(response.warnings?.some(x=>x.startsWith('Reflect'))?'Reflect unavailable.':response.hold?'Withheld pending context verification.':'Skipped because no facts were recalled.'))+'</div></details>':'')
+ if(response?.timings?.shared)result.innerHTML+='<p>No matching evidence. Both arms share one answer.</p>'
+ if(response?.comparison)result.innerHTML+='<h3>Same model · evidence comparison</h3><div class=split>'+response.comparison.map((t,i)=>'<div class=panel><small>'+(i?'With recalled facts':'Without facts')+'</small><p>'+esc(i&&response.hold?'WITHHOLD · '+response.hold+'. Verify current context.':t)+'</p></div>').join('')+'</div>'
+ note.textContent=response?.warnings?.join(' ')||''
+ }catch(e){if(run===comparisonRun){target.replaceChildren();note.textContent=e.message}}
+ finally{if(run===comparisonRun){comparisonAbort=null;target.parentElement?.querySelectorAll('input,select,button').forEach(x=>x.disabled=false)}}
 }
 go(0)
 const ctx=sky.getContext('2d'),motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
